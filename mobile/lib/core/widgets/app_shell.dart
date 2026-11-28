@@ -12,12 +12,17 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final path = GoRouterState.of(context).uri.path;
-    final selectedIndex = switch (path) {
-      AppRoutes.qirat => 1,
-      AppRoutes.events || AppRoutes.schedule => 2,
-      AppRoutes.profile => 3,
-      _ => 0,
-    };
+    final selectedIndex =
+        path == AppRoutes.events || path.startsWith('${AppRoutes.events}/')
+        ? 2
+        : switch (path) {
+            AppRoutes.qirat ||
+            AppRoutes.reader ||
+            AppRoutes.audio ||
+            AppRoutes.schedule => 1,
+            AppRoutes.profile => 3,
+            _ => 0,
+          };
     final l10n = AppLocalizations.of(context);
 
     return Scaffold(

@@ -18,38 +18,39 @@ abstract final class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: 'Roboto',
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.canvas,
       textTheme: const TextTheme(
         headlineLarge: TextStyle(
           color: AppColors.ink,
-          fontSize: 36,
+          fontSize: 26,
           fontWeight: FontWeight.w700,
           height: 1.12,
         ),
         headlineMedium: TextStyle(
           color: AppColors.ink,
-          fontSize: 27,
+          fontSize: 22,
           fontWeight: FontWeight.w700,
           height: 1.2,
         ),
         titleLarge: TextStyle(
           color: AppColors.ink,
-          fontSize: 20,
+          fontSize: 18,
           fontWeight: FontWeight.w700,
         ),
         titleMedium: TextStyle(
           color: AppColors.ink,
-          fontSize: 16,
+          fontSize: 14,
           fontWeight: FontWeight.w600,
         ),
-        bodyLarge: TextStyle(color: AppColors.ink, fontSize: 16, height: 1.5),
+        bodyLarge: TextStyle(color: AppColors.ink, fontSize: 14, height: 1.5),
         bodyMedium: TextStyle(
           color: AppColors.mutedInk,
-          fontSize: 14,
+          fontSize: 13,
           height: 1.45,
         ),
-        labelLarge: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        labelLarge: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.canvas,
@@ -69,7 +70,7 @@ abstract final class AppTheme {
               : AppColors.mutedInk;
           return TextStyle(
             color: color,
-            fontSize: 14,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
           );
         }),
@@ -106,7 +107,7 @@ abstract final class AppTheme {
           backgroundColor: AppColors.green,
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
       ),
     );

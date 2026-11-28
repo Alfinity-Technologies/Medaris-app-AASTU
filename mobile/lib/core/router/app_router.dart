@@ -1,7 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/downloads/presentation/download_complete_screen.dart';
+import '../../features/events/presentation/event_details_screen.dart';
+import '../../features/events/presentation/events_screen.dart';
+import '../../features/events/presentation/upcoming_events_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/qirat/presentation/audio_player_screen.dart';
+import '../../features/qirat/presentation/qirat_detail_screen.dart';
+import '../../features/qirat/presentation/qirat_screen.dart';
+import '../../features/schedule/presentation/weekly_qirat_schedule_screen.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/module_placeholder_screen.dart';
 import 'app_routes.dart';
@@ -14,6 +22,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.onboarding,
         redirect: (context, state) => AppRoutes.home,
       ),
+      GoRoute(
+        path: AppRoutes.downloadComplete,
+        builder: (context, state) => const DownloadCompleteScreen(),
+      ),
       ShellRoute(
         builder: (context, state, child) => AppShell(child: child),
         routes: [
@@ -23,15 +35,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: AppRoutes.qirat,
-            builder: (context, state) => const ModulePlaceholderScreen(),
+            builder: (context, state) => const QiratScreen(),
           ),
           GoRoute(
             path: AppRoutes.reader,
-            builder: (context, state) => const ModulePlaceholderScreen(),
+            builder: (context, state) => const QiratDetailScreen(),
           ),
           GoRoute(
             path: AppRoutes.audio,
-            builder: (context, state) => const ModulePlaceholderScreen(),
+            builder: (context, state) => const AudioPlayerScreen(),
           ),
           GoRoute(
             path: AppRoutes.downloads,
@@ -39,11 +51,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: AppRoutes.schedule,
-            builder: (context, state) => const ModulePlaceholderScreen(),
+            builder: (context, state) => const WeeklyQiratScheduleScreen(),
           ),
           GoRoute(
             path: AppRoutes.events,
-            builder: (context, state) => const ModulePlaceholderScreen(),
+            builder: (context, state) => const EventsScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.upcomingEvents,
+            builder: (context, state) => const UpcomingEventsScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.eventDetailsPath,
+            builder: (context, state) =>
+                EventDetailsScreen(eventId: state.pathParameters['eventId']!),
           ),
           GoRoute(
             path: AppRoutes.notifications,
