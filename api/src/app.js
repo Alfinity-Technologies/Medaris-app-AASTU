@@ -1,17 +1,110 @@
 
 const express = require('express');
+require('dotenv').config();
+
+const prisma = require('./database/client');
+const requireAdmin = require('./middleware/requireAdmin');
+const adminAuthRouter = require('./routes/adminAuth');
+const announcementRouter = require('./routes/announcements');
+const notificationRouter = require('./routes/notifications');
+const adminNotificationRouter = require('./routes/adminNotifications');
+const qiratScheduleRouter = require('./routes/qiratSchedules');
+const kitabRouter = require('./routes/kitabs');
+const materialFileRouter = require('./routes/materialFiles');
 
 const app = express();
 
-// Middleware to parse incoming JSON requests
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
 
-// Basic health-check endpoint
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     success: true,
     message: 'Medaris API is running!',
   });
+});
+
+app.use('/api/admin/auth', adminAuthRouter);
+
+app.get('/api/admin/announcements', requireAdmin, async (req, res, next) => {
+  try {
+    const page = Math.max(Number(req.query.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 100);
+    const category = String(req.query.category || '').trim();
+    const status = String(req.query.status || '').trim().toUpperCase();
+
+    const where = {};
+    if (category) where.category = { contains: category, mode: 'insensitive' };
+    if (['DRAFT', 'PUBLISHED', 'ARCHIVED'].includes(status)) {
+      where.publicationStatus = status;
+    }
+
+    const [announcements, total] = await Promise.all([
+      prisma.announcement.findMany({
+        where,
+        include: { attachments: true, createdBy: true },
+        orderBy: { updatedAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.announcement.count({ where }),
+    ]);
+
+    const data = announcements.map((announcement) => ({
+      id: announcement.id,
+      title: announcement.title,
+      body: announcement.body,
+      category: announcement.category,
+      publicationStatus: announcement.publicationStatus,
+      publishedAt: announcement.publishedAt,
+      createdById: announcement.createdById,
+      updatedById: announcement.updatedById,
+      createdAt: announcement.createdAt,
+      updatedAt: announcement.updatedAt,
+      createdBy: announcement.createdBy ? {
+        id: announcement.createdBy.id,
+        name: announcement.createdBy.name,
+        email: announcement.createdBy.email,
+      } : undefined,
+      attachments: announcement.attachments.map((attachment) => ({
+        id: attachment.id,
+        fileName: attachment.fileName,
+        mimeType: attachment.mimeType,
+        fileSizeBytes: Number(attachment.fileSizeBytes),
+        storageKey: attachment.storageKey,
+        createdAt: attachment.createdAt,
+      })),
+    }));
+
+    return res.json({
+      success: true,
+      data,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.use('/api/announcements', announcementRouter);
+app.use('/api/admin/announcements', announcementRouter);
+app.use('/api/notifications', notificationRouter);
+app.use('/api/admin/notifications', adminNotificationRouter);
+app.use('/api/qirat-schedules', qiratScheduleRouter);
+app.use('/api/admin/qirat-schedules', qiratScheduleRouter);
+app.use('/api/kitabs', kitabRouter);
+app.use('/api/admin/kitabs', kitabRouter);
+app.use('/api/material-files', materialFileRouter);
+app.use('/api/admin/material-files', materialFileRouter);
+
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+
+  if (error && error.code && String(error.code).startsWith('P')) {
+    return res.status(400).json({ success: false, message: 'Database operation could not be completed.' });
+  }
+
+  console.error(error);
+  return res.status(500).json({ success: false, message: 'Internal server error.' });
 });
 
 module.exports = app;
