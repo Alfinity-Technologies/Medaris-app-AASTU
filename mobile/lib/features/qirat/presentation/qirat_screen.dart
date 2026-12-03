@@ -2,266 +2,294 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
+import '../../../core/theme/app_colors.dart';
 
 class QiratScreen extends StatelessWidget {
   const QiratScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.primary;
+    final primary = Theme.of(context).colorScheme.primary;
 
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+        padding: const EdgeInsets.fromLTRB(11, 12, 11, 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Qirat materials',
-              style:
-                  Theme.of(context).textTheme.displayLarge?.copyWith(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    height: 1.08,
-                    fontFamily: 'Roboto',
-                    color: color,
-                  ) ??
-                  const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF1E5B4C),
-                  ),
-            ),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEAEDEB),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.book_rounded, size: 28, color: color),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'CURRENT KITAB • 3 AUDIO LESSONS • PDF, 2.4 MB',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: color,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Tuhfat al-Atfal',
-                    style:
-                        Theme.of(context).textTheme.displayLarge?.copyWith(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          height: 1.08,
-                          fontFamily: 'Roboto',
-                          color: Color(0xFF1B1F1B),
-                        ) ??
-                        const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF1B1F1B),
-                        ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'An introductory tajvid text...',
-                    style:
-                        Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          fontSize: 14,
-                          color: const Color(0xFF666F69),
-                          fontWeight: FontWeight.w400,
-                        ) ??
-                        const TextStyle(fontSize: 14, color: Color(0xFF666F69)),
-                  ),
-                  const SizedBox(height: 22),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: InkWell(
-                          onTap: () => context.go(AppRoutes.reader),
-                          borderRadius: BorderRadius.circular(16),
-                          child: Container(
-                            height: 68,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: color,
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: const Text(
-                              'Open PDF',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 18),
-                      Expanded(
-                        child: InkWell(
-                          onTap: () => context.go(AppRoutes.audio),
-                          borderRadius: BorderRadius.circular(16),
-                          child: Container(
-                            height: 68,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: Colors.transparent,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: const Color(0xFF1E5B4C),
-                                width: 2,
-                              ),
-                            ),
-                            child: const Text(
-                              'Listen to Audio',
-                              style: TextStyle(
-                                color: Color(0xFF1E5B4C),
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                color: primary,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: 26),
-            Text(
-              'Previous kitabs',
-              style:
-                  Theme.of(context).textTheme.displayLarge?.copyWith(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    fontFamily: 'Roboto',
-                    color: const Color(0xFF1B1F1B),
-                  ) ??
-                  const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF1B1F1B),
-                  ),
+            const SizedBox(height: 13),
+            _CurrentKitabCard(
+              onOpenPdf: () => context.go(AppRoutes.reader),
+              onListen: () => context.go(AppRoutes.audio),
             ),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEAEDEB),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Completed',
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'Al-Qa\'idah an-Nuraniyyah',
-                    style: TextStyle(
-                      color: Color(0xFF1B1F1B),
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      fontFamily: 'Roboto',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'View details →',
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 30),
-            Text(
-              'Qirat announcements',
-              style:
-                  Theme.of(context).textTheme.displayLarge?.copyWith(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    fontFamily: 'Roboto',
-                    color: const Color(0xFF1B1F1B),
-                  ) ??
-                  const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF1B1F1B),
-                  ),
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 11),
+            const _SectionHeading('Previous kitabs'),
+            const SizedBox(height: 6),
+            _PreviousKitabCard(onTap: () => context.go(AppRoutes.reader)),
+            const SizedBox(height: 11),
+            const _SectionHeading('Qirat announcements'),
+            const SizedBox(height: 6),
             const Text(
               'Lesson 03 PDF and audio are now available.',
-              style: TextStyle(
-                color: Color(0xFF1B1F1B),
-                fontSize: 14,
-                fontWeight: FontWeight.w400,
-              ),
+              style: TextStyle(color: AppColors.ink, fontSize: 9, height: 1.4),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 5),
             const Text(
               'Tuesday room changed to B-204. Time unchanged.',
-              style: TextStyle(
-                color: Color(0xFF1B1F1B),
-                fontSize: 14,
-                fontWeight: FontWeight.w400,
-              ),
+              style: TextStyle(color: AppColors.ink, fontSize: 9, height: 1.4),
             ),
-            const SizedBox(height: 20),
-            InkWell(
-              onTap: () => context.go(AppRoutes.schedule),
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 16,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.transparent,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: color, width: 2),
-                ),
-                child: const Text(
-                  'View weekly schedule.Tue, 20 Oct . 08:00 ',
-                  textAlign: TextAlign.center,
+            const SizedBox(height: 9),
+            _ScheduleButton(onTap: () => context.go(AppRoutes.schedule)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CurrentKitabCard extends StatelessWidget {
+  const _CurrentKitabCard({required this.onOpenPdf, required this.onListen});
+
+  final VoidCallback onOpenPdf;
+  final VoidCallback onListen;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(9),
+      decoration: BoxDecoration(
+        color: AppColors.greenWash,
+        border: Border.all(color: const Color(0xFFE2ECE6)),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.menu_book_outlined, size: 13, color: primary),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  'CURRENT KITAB · 3 AUDIO LESSONS · PDF, 2.4 MB',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: Color(0xFF1E5B4C),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                    color: primary,
+                    fontSize: 7,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.1,
                   ),
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Tuhfat al-Atfal',
+            style: TextStyle(
+              color: AppColors.ink,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
             ),
-          ],
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'An introductory tajvid text...',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: AppColors.mutedInk, fontSize: 9),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _MaterialActionButton(
+                  label: 'Open PDF',
+                  onPressed: onOpenPdf,
+                  filled: true,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Expanded(
+                child: _MaterialActionButton(
+                  label: 'Listen to Audio',
+                  onPressed: onListen,
+                  filled: false,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PreviousKitabCard extends StatelessWidget {
+  const _PreviousKitabCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+
+    return Material(
+      color: const Color(0xFFF7F8F9),
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.line),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Completed',
+                style: TextStyle(
+                  color: primary,
+                  fontSize: 7,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Al-Qa’idah an-Nuraniyyah',
+                style: TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'View details →',
+                style: TextStyle(
+                  color: primary,
+                  fontSize: 8,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ScheduleButton extends StatelessWidget {
+  const _ScheduleButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(5),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          decoration: BoxDecoration(
+            border: Border.all(color: primary, width: 1),
+            borderRadius: BorderRadius.circular(5),
+          ),
+          child: const Text(
+            'View weekly schedule · Tue, 20 Oct · 08:00 →',
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: AppColors.green,
+              fontSize: 8,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      title,
+      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+        color: AppColors.ink,
+        fontSize: 12,
+        fontWeight: FontWeight.w800,
+      ),
+    );
+  }
+}
+
+class _MaterialActionButton extends StatelessWidget {
+  const _MaterialActionButton({
+    required this.label,
+    required this.onPressed,
+    required this.filled,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+
+    return Material(
+      color: filled ? primary : Colors.white,
+      borderRadius: BorderRadius.circular(5),
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(5),
+        child: Container(
+          height: 30,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            border: filled ? null : Border.all(color: primary),
+            borderRadius: BorderRadius.circular(5),
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: filled ? Colors.white : primary,
+              fontSize: 8,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
       ),
     );
