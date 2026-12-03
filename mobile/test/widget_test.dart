@@ -31,4 +31,19 @@ void main() {
       expect(find.text('Your learning hub'), findsNothing);
     }
   });
+
+  testWidgets('shows the Qirat materials screen', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: CampusMedresaApp()));
+
+    await tester.tap(find.text('Qirat'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Qirat materials'), findsOneWidget);
+    expect(find.text('Tuhfat al-Atfal'), findsOneWidget);
+    expect(find.text('Open PDF'), findsOneWidget);
+    expect(find.text('Listen to Audio'), findsOneWidget);
+    expect(find.text('Previous kitabs'), findsOneWidget);
+    expect(find.text('Qirat announcements'), findsOneWidget);
+    expect(find.textContaining('View weekly schedule'), findsOneWidget);
+  });
 }
