@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../domain/campus_event.dart';
 
 class EventTabs extends StatelessWidget {
@@ -104,26 +105,37 @@ class EventCard extends StatelessWidget {
               Text(
                 event.title,
                 style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
+                    ?.copyWith(
+                      fontSize: AppTypography.cardTitle,
+                      fontWeight: FontWeight.w700,
+                    ),
               ),
               const SizedBox(height: 8),
               Text(
                 '${event.date.replaceAll(' 2026', '')} · ${event.time}',
                 style: const TextStyle(
                   color: AppColors.green,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontSize: AppTypography.supporting,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
                 'Location: ${event.location}',
-                style: const TextStyle(color: AppColors.mutedInk, fontSize: 13),
+                style: const TextStyle(
+                  color: AppColors.mutedInk,
+                  fontSize: AppTypography.supporting,
+                  fontWeight: FontWeight.w400,
+                ),
               ),
               const SizedBox(height: 6),
               Text(
                 'Type: ${event.type}',
-                style: const TextStyle(color: AppColors.mutedInk, fontSize: 13),
+                style: const TextStyle(
+                  color: AppColors.mutedInk,
+                  fontSize: AppTypography.supporting,
+                  fontWeight: FontWeight.w400,
+                ),
               ),
             ],
           ),
@@ -161,8 +173,8 @@ class EventActionButton extends StatelessWidget {
                 side: const BorderSide(color: AppColors.green, width: 1.5),
                 shape: shape,
                 textStyle: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
+                  fontSize: AppTypography.button,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               child: Text(label, textAlign: TextAlign.center),
@@ -174,8 +186,8 @@ class EventActionButton extends StatelessWidget {
                 foregroundColor: Colors.white,
                 shape: shape,
                 textStyle: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
+                  fontSize: AppTypography.button,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               child: Text(label, textAlign: TextAlign.center),
@@ -201,7 +213,11 @@ class EventInfoRow extends StatelessWidget {
             width: 90,
             child: Text(
               label,
-              style: const TextStyle(color: AppColors.mutedInk, fontSize: 14),
+              style: const TextStyle(
+                color: AppColors.mutedInk,
+                fontSize: AppTypography.supporting,
+                fontWeight: FontWeight.w400,
+              ),
             ),
           ),
           Expanded(
@@ -209,8 +225,8 @@ class EventInfoRow extends StatelessWidget {
               value,
               style: const TextStyle(
                 color: AppColors.ink,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
+                fontSize: AppTypography.body,
+                fontWeight: FontWeight.w400,
               ),
             ),
           ),

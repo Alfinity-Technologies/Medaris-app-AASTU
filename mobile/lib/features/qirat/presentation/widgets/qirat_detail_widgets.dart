@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_theme.dart';
+
 class QiratAudioTrackRow extends StatelessWidget {
   const QiratAudioTrackRow({
     required this.title,
@@ -33,9 +35,8 @@ class QiratAudioTrackRow extends StatelessWidget {
                   title,
                   style: const TextStyle(
                     color: Color(0xFF1B1F1B),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.8,
+                    fontSize: AppTypography.lessonTitle,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -43,7 +44,7 @@ class QiratAudioTrackRow extends StatelessWidget {
                   details,
                   style: const TextStyle(
                     color: Color(0xFF1B1F1B),
-                    fontSize: 12,
+                    fontSize: AppTypography.supporting,
                     fontWeight: FontWeight.w400,
                   ),
                 ),
@@ -60,7 +61,10 @@ class QiratAudioTrackRow extends StatelessWidget {
                 ),
                 child: const Text(
                   'Play',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    fontSize: AppTypography.button,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -72,7 +76,10 @@ class QiratAudioTrackRow extends StatelessWidget {
                 ),
                 child: const Text(
                   'Download',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    fontSize: AppTypography.button,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -109,8 +116,8 @@ class QiratPrimaryButton extends StatelessWidget {
           label,
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: AppTypography.button,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
@@ -145,8 +152,8 @@ class QiratSecondaryButton extends StatelessWidget {
           label,
           style: const TextStyle(
             color: Color(0xFF1E5B4C),
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: AppTypography.button,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../domain/campus_event.dart';
 import 'widgets/event_widgets.dart';
 
@@ -39,7 +40,7 @@ class EventDetailsScreen extends StatelessWidget {
             'Event Details',
             style: Theme.of(context).textTheme.headlineLarge?.copyWith(
               color: AppColors.green,
-              fontSize: 26,
+              fontSize: AppTypography.mainTitle,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -67,7 +68,8 @@ class EventDetailsScreen extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: AppColors.mutedInk,
-                    fontSize: 14,
+                    fontSize: AppTypography.supporting,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ],
@@ -103,8 +105,9 @@ class EventDetailsScreen extends StatelessWidget {
                   event.arrivalNote,
                   style: const TextStyle(
                     color: AppColors.mutedInk,
-                    fontSize: 14,
+                    fontSize: AppTypography.supporting,
                     height: 1.45,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ],

@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
+import '../../../core/theme/app_theme.dart';
 import 'widgets/qirat_detail_widgets.dart';
 
 class QiratDetailScreen extends StatelessWidget {
@@ -32,8 +33,8 @@ class QiratDetailScreen extends StatelessWidget {
                     'Qirat',
                     style: TextStyle(
                       color: primary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      fontSize: AppTypography.supporting,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
@@ -44,14 +45,13 @@ class QiratDetailScreen extends StatelessWidget {
               'Tuhfat al-Atfal',
               style:
                   Theme.of(context).textTheme.displayLarge?.copyWith(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -2,
+                    fontSize: AppTypography.cardTitle,
+                    fontWeight: FontWeight.w700,
                     color: const Color(0xFF1B1F1B),
                   ) ??
                   const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
+                    fontSize: AppTypography.cardTitle,
+                    fontWeight: FontWeight.w700,
                     color: Color(0xFF1B1F1B),
                   ),
             ),
@@ -60,7 +60,7 @@ class QiratDetailScreen extends StatelessWidget {
               'An introductory tajvid text covering pronunciation and recitation rules. Current Qirat kitab • 24 pages • PDF, 2.4 MB.',
               style: TextStyle(
                 color: Color(0xFF1B1F1B),
-                fontSize: 14,
+                fontSize: AppTypography.body,
                 fontWeight: FontWeight.w400,
                 height: 1.35,
               ),
@@ -86,7 +86,7 @@ class QiratDetailScreen extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Color(0xFF1B1F1B),
-                      fontSize: 14,
+                      fontSize: AppTypography.supporting,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -116,14 +116,13 @@ class QiratDetailScreen extends StatelessWidget {
               'Audio tracks',
               style:
                   Theme.of(context).textTheme.displayLarge?.copyWith(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -2,
+                    fontSize: AppTypography.sectionHeading,
+                    fontWeight: FontWeight.w700,
                     color: Color(0xFF1B1F1B),
                   ) ??
                   const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
+                    fontSize: AppTypography.sectionHeading,
+                    fontWeight: FontWeight.w700,
                     color: Color(0xFF1B1F1B),
                   ),
             ),
@@ -132,7 +131,7 @@ class QiratDetailScreen extends StatelessWidget {
               'Play opens Audio Player',
               style: TextStyle(
                 color: Color(0xFF1B1F1B),
-                fontSize: 14,
+                fontSize: AppTypography.supporting,
                 fontWeight: FontWeight.w500,
               ),
             ),

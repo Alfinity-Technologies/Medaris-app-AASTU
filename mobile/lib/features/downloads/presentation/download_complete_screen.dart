@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
+import '../../../core/theme/app_theme.dart';
 
 class DownloadCompleteScreen extends StatelessWidget {
   const DownloadCompleteScreen({super.key});
@@ -28,8 +29,8 @@ class DownloadCompleteScreen extends StatelessWidget {
                       'Kitab Details',
                       style: TextStyle(
                         color: primary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                        fontSize: AppTypography.supporting,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -40,13 +41,12 @@ class DownloadCompleteScreen extends StatelessWidget {
                 'Download complete',
                 style:
                     Theme.of(context).textTheme.displayLarge?.copyWith(
-                      fontSize: 26,
+                      fontSize: AppTypography.mainTitle,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: -1.5,
                       color: primary,
                     ) ??
                     TextStyle(
-                      fontSize: 26,
+                      fontSize: AppTypography.mainTitle,
                       fontWeight: FontWeight.w800,
                       color: primary,
                     ),
@@ -76,7 +76,7 @@ class DownloadCompleteScreen extends StatelessWidget {
                         'Success — PDF saved for offline use',
                         style: TextStyle(
                           color: primary,
-                          fontSize: 16,
+                          fontSize: AppTypography.cardTitle,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -102,14 +102,18 @@ class DownloadCompleteScreen extends StatelessWidget {
                       'Tuhfat al-Atfal',
                       style: TextStyle(
                         color: Color(0xFF1B1F1B),
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
+                        fontSize: AppTypography.cardTitle,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 14),
                     const Text(
                       'PDF, 2.4 MB',
-                      style: TextStyle(color: Color(0xFF7D858B), fontSize: 14),
+                      style: TextStyle(
+                          color: Color(0xFF7D858B),
+                          fontSize: AppTypography.supporting,
+                          fontWeight: FontWeight.w400,
+                        ),
                     ),
                     const SizedBox(height: 20),
                     const Divider(height: 1, color: Color(0xFFE1E5E8)),
@@ -118,8 +122,8 @@ class DownloadCompleteScreen extends StatelessWidget {
                       'Download: Complete',
                       style: TextStyle(
                         color: primary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                        fontSize: AppTypography.button,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
@@ -130,7 +134,7 @@ class DownloadCompleteScreen extends StatelessWidget {
                 'You can read this document without a network connection.',
                 style: TextStyle(
                   color: Color(0xFF7D858B),
-                  fontSize: 14,
+                  fontSize: AppTypography.body,
                   height: 1.4,
                 ),
               ),
@@ -186,8 +190,8 @@ class _DownloadCompleteButton extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(
             color: primary ? Colors.white : color,
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
+            fontSize: AppTypography.button,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),

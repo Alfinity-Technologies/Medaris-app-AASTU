@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
+import '../../../core/theme/app_theme.dart';
 
 class WeeklyQiratScheduleScreen extends StatefulWidget {
   const WeeklyQiratScheduleScreen({super.key});
@@ -74,8 +75,8 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
                     'Qirat',
                     style: TextStyle(
                       color: primary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      fontSize: AppTypography.supporting,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
@@ -86,13 +87,12 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
               'Weekly Qirat schedule',
               style:
                   Theme.of(context).textTheme.displayLarge?.copyWith(
-                    fontSize: 22,
+                    fontSize: AppTypography.mainTitle,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: -1.5,
                     color: primary,
                   ) ??
                   TextStyle(
-                    fontSize: 22,
+                    fontSize: AppTypography.mainTitle,
                     fontWeight: FontWeight.w800,
                     color: primary,
                   ),
@@ -102,8 +102,8 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
               _weekLabel(weekStart, weekEnd),
               style: const TextStyle(
                 color: Color(0xFF1B1F1B),
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
+                fontSize: AppTypography.sectionHeading,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 20),
@@ -117,7 +117,7 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
                   style: TextButton.styleFrom(foregroundColor: primary),
                   child: const Text(
                     '< Previous week',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: AppTypography.button, fontWeight: FontWeight.w600),
                   ),
                 ),
                 TextButton(
@@ -127,7 +127,7 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
                   style: TextButton.styleFrom(foregroundColor: primary),
                   child: const Text(
                     'Next week >',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: AppTypography.button, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -165,7 +165,8 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
                                 color: isSelected
                                     ? Colors.white
                                     : const Color(0xFF7D858B),
-                                fontSize: 11,
+                                fontSize: AppTypography.metadata,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                             const SizedBox(height: 5),
@@ -175,8 +176,8 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
                                 color: isSelected
                                     ? Colors.white
                                     : const Color(0xFF1B1F1B),
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
+                                fontSize: AppTypography.cardTitle,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
@@ -214,7 +215,7 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
                   'No Qirat classes scheduled for ${_weekdayNames[_selectedDay]}.',
                   style: const TextStyle(
                     color: Color(0xFF7D858B),
-                    fontSize: 14,
+                    fontSize: AppTypography.supporting,
                   ),
                 ),
               ),
@@ -228,8 +229,8 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
                     'Latest update · 19 Oct 2026 · 09:00',
                     style: TextStyle(
                       color: Color(0xFF7D858B),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontSize: AppTypography.metadata,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -240,7 +241,7 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
               'Tuesday room changed from B-201 to B-204; time unchanged.',
               style: TextStyle(
                 color: Color(0xFF7D858B),
-                fontSize: 14,
+                fontSize: AppTypography.body,
                 height: 1.4,
               ),
             ),
@@ -300,8 +301,8 @@ class _QiratScheduleClassCard extends StatelessWidget {
             '$weekday, ${date.day} $month · 08:00–09:00',
             style: TextStyle(
               color: primary,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
+              fontSize: AppTypography.supporting,
+              fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: 12),
@@ -309,14 +310,18 @@ class _QiratScheduleClassCard extends StatelessWidget {
             title,
             style: const TextStyle(
               color: Color(0xFF1B1F1B),
-              fontSize: 19,
-              fontWeight: FontWeight.w800,
+              fontSize: AppTypography.cardTitle,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 12),
           Text(
             room,
-            style: const TextStyle(color: Color(0xFF7D858B), fontSize: 14),
+            style: const TextStyle(
+              color: Color(0xFF7D858B),
+              fontSize: AppTypography.supporting,
+              fontWeight: FontWeight.w400,
+            ),
           ),
         ],
       ),

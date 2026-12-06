@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 
 class QiratScreen extends StatelessWidget {
   const QiratScreen({super.key});
@@ -13,7 +14,7 @@ class QiratScreen extends StatelessWidget {
 
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(11, 12, 11, 20),
+        padding: const EdgeInsets.fromLTRB(11, 24, 11, 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -21,7 +22,7 @@ class QiratScreen extends StatelessWidget {
               'Qirat materials',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                 color: primary,
-                fontSize: 16,
+                fontSize: AppTypography.mainTitle,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -39,12 +40,22 @@ class QiratScreen extends StatelessWidget {
             const SizedBox(height: 6),
             const Text(
               'Lesson 03 PDF and audio are now available.',
-              style: TextStyle(color: AppColors.ink, fontSize: 9, height: 1.4),
+              style: TextStyle(
+                color: AppColors.ink,
+                fontSize: AppTypography.body,
+                height: 1.4,
+                fontWeight: FontWeight.w400,
+              ),
             ),
             const SizedBox(height: 5),
             const Text(
               'Tuesday room changed to B-204. Time unchanged.',
-              style: TextStyle(color: AppColors.ink, fontSize: 9, height: 1.4),
+              style: TextStyle(
+                color: AppColors.ink,
+                fontSize: AppTypography.body,
+                height: 1.4,
+                fontWeight: FontWeight.w400,
+              ),
             ),
             const SizedBox(height: 9),
             _ScheduleButton(onTap: () => context.go(AppRoutes.schedule)),
@@ -87,8 +98,8 @@ class _CurrentKitabCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: primary,
-                    fontSize: 7,
-                    fontWeight: FontWeight.w800,
+                    fontSize: AppTypography.metadata,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: 0.1,
                   ),
                 ),
@@ -100,16 +111,18 @@ class _CurrentKitabCard extends StatelessWidget {
             'Tuhfat al-Atfal',
             style: TextStyle(
               color: AppColors.ink,
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
+              fontSize: AppTypography.cardTitle,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 4),
           const Text(
             'An introductory tajvid text...',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: AppColors.mutedInk, fontSize: 9),
+            style: TextStyle(
+              color: AppColors.mutedInk,
+              fontSize: AppTypography.supporting,
+              fontWeight: FontWeight.w400,
+            ),
           ),
           const SizedBox(height: 8),
           Row(
@@ -166,8 +179,8 @@ class _PreviousKitabCard extends StatelessWidget {
                 'Completed',
                 style: TextStyle(
                   color: primary,
-                  fontSize: 7,
-                  fontWeight: FontWeight.w700,
+                  fontSize: AppTypography.metadata,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               const SizedBox(height: 4),
@@ -175,8 +188,8 @@ class _PreviousKitabCard extends StatelessWidget {
                 'Al-Qa’idah an-Nuraniyyah',
                 style: TextStyle(
                   color: AppColors.ink,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
+                  fontSize: AppTypography.cardTitle,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 4),
@@ -184,8 +197,8 @@ class _PreviousKitabCard extends StatelessWidget {
                 'View details →',
                 style: TextStyle(
                   color: primary,
-                  fontSize: 8,
-                  fontWeight: FontWeight.w700,
+                  fontSize: AppTypography.supporting,
+                  fontWeight: FontWeight.w400,
                 ),
               ),
             ],
@@ -220,12 +233,10 @@ class _ScheduleButton extends StatelessWidget {
           child: const Text(
             'View weekly schedule · Tue, 20 Oct · 08:00 →',
             textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: AppColors.green,
-              fontSize: 8,
-              fontWeight: FontWeight.w700,
+              fontSize: AppTypography.button,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
@@ -245,8 +256,8 @@ class _SectionHeading extends StatelessWidget {
       title,
       style: Theme.of(context).textTheme.titleMedium?.copyWith(
         color: AppColors.ink,
-        fontSize: 12,
-        fontWeight: FontWeight.w800,
+        fontSize: AppTypography.sectionHeading,
+        fontWeight: FontWeight.w700,
       ),
     );
   }
@@ -286,8 +297,8 @@ class _MaterialActionButton extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: filled ? Colors.white : primary,
-              fontSize: 8,
-              fontWeight: FontWeight.w700,
+              fontSize: AppTypography.button,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),

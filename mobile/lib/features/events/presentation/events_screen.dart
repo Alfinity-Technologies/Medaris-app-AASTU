@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../domain/campus_event.dart';
 import 'widgets/event_widgets.dart';
 
@@ -19,7 +20,7 @@ class EventsScreen extends StatelessWidget {
             'Mesjid events',
             style: Theme.of(context).textTheme.headlineLarge?.copyWith(
               color: AppColors.green,
-              fontSize: 24,
+              fontSize: AppTypography.mainTitle,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -30,7 +31,7 @@ class EventsScreen extends StatelessWidget {
             '19–25 Oct 2026 · 4 events · Tap a card to view Event Details.',
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
               color: AppColors.mutedInk,
-              fontSize: 14,
+              fontSize: AppTypography.body,
               height: 1.45,
             ),
           ),

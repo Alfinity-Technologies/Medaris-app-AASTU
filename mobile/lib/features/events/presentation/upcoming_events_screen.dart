@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import 'widgets/event_widgets.dart';
 
 class UpcomingEventsScreen extends StatelessWidget {
@@ -18,7 +19,7 @@ class UpcomingEventsScreen extends StatelessWidget {
             'Events — no upcoming events',
             style: Theme.of(context).textTheme.headlineLarge?.copyWith(
               color: AppColors.green,
-              fontSize: 22,
+              fontSize: AppTypography.mainTitle,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -28,7 +29,10 @@ class UpcomingEventsScreen extends StatelessWidget {
           Text(
             'Upcoming = after this week · From 26 Oct 2026',
             style: Theme.of(context).textTheme.bodyLarge
-                ?.copyWith(color: AppColors.mutedInk, fontSize: 14),
+                ?.copyWith(
+                  color: AppColors.mutedInk,
+                  fontSize: AppTypography.body,
+                ),
           ),
           const SizedBox(height: 20),
           Container(
@@ -51,7 +55,10 @@ class UpcomingEventsScreen extends StatelessWidget {
                   'No upcoming events yet',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
+                      ?.copyWith(
+                  fontSize: AppTypography.sectionHeading,
+                  fontWeight: FontWeight.w700,
+                ),
                 ),
                 const SizedBox(height: 18),
                 const Text(
@@ -59,7 +66,7 @@ class UpcomingEventsScreen extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: AppColors.mutedInk,
-                    fontSize: 14,
+                    fontSize: AppTypography.body,
                     height: 1.5,
                   ),
                 ),

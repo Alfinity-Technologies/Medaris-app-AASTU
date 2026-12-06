@@ -10,17 +10,19 @@ import '../../features/qirat/presentation/audio_player_screen.dart';
 import '../../features/qirat/presentation/qirat_detail_screen.dart';
 import '../../features/qirat/presentation/qirat_screen.dart';
 import '../../features/schedule/presentation/weekly_qirat_schedule_screen.dart';
+import '../../features/onboarding/presentation/splash_screen.dart';
+import '../../features/profile/presentation/profile_screen.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/module_placeholder_screen.dart';
 import 'app_routes.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
-    initialLocation: AppRoutes.home,
+    initialLocation: AppRoutes.onboarding,
     routes: [
       GoRoute(
         path: AppRoutes.onboarding,
-        redirect: (context, state) => AppRoutes.home,
+        builder: (context, state) => const SplashScreen(),
       ),
       GoRoute(
         path: AppRoutes.downloadComplete,
@@ -72,7 +74,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: AppRoutes.profile,
-            builder: (context, state) => const ModulePlaceholderScreen(),
+            builder: (context, state) => const ProfileScreen(),
           ),
         ],
       ),

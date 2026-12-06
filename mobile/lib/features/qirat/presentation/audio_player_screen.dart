@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
+import '../../../core/theme/app_theme.dart';
 
 class AudioPlayerScreen extends StatelessWidget {
   const AudioPlayerScreen({super.key});
@@ -30,8 +31,8 @@ class AudioPlayerScreen extends StatelessWidget {
                     'Kitab Details',
                     style: TextStyle(
                       color: Color(0xFF1E5B4C),
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      fontSize: AppTypography.supporting,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
@@ -42,13 +43,12 @@ class AudioPlayerScreen extends StatelessWidget {
               'Audio Player',
               style:
                   Theme.of(context).textTheme.displayLarge?.copyWith(
-                    fontSize: 26,
+                    fontSize: AppTypography.mainTitle,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: -2,
                     color: const Color(0xFF1E5B4C),
                   ) ??
                   const TextStyle(
-                    fontSize: 26,
+                    fontSize: AppTypography.mainTitle,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF1E5B4C),
                   ),
@@ -73,7 +73,7 @@ class AudioPlayerScreen extends StatelessWidget {
                     'Audio / kitab artwork placeholder',
                     style: TextStyle(
                       color: Color(0xFF1B1F1B),
-                      fontSize: 14,
+                      fontSize: AppTypography.supporting,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -85,14 +85,13 @@ class AudioPlayerScreen extends StatelessWidget {
               'Lesson 03 — Noon Sakinah',
               style:
                   Theme.of(context).textTheme.displayLarge?.copyWith(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -1.4,
+                    fontSize: AppTypography.lessonTitle,
+                    fontWeight: FontWeight.w600,
                     color: const Color(0xFF1B1F1B),
                   ) ??
                   const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
+                    fontSize: AppTypography.lessonTitle,
+                    fontWeight: FontWeight.w600,
                     color: Color(0xFF1B1F1B),
                   ),
             ),
@@ -101,7 +100,7 @@ class AudioPlayerScreen extends StatelessWidget {
               'Tuhfat al-Atfal • Qirat Program',
               style: TextStyle(
                 color: Color(0xFF1B1F1B),
-                fontSize: 14,
+                fontSize: AppTypography.supporting,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -110,7 +109,7 @@ class AudioPlayerScreen extends StatelessWidget {
               '• Now playing • Streaming audio',
               style: TextStyle(
                 color: Color(0xFF1B1F1B),
-                fontSize: 14,
+                fontSize: AppTypography.supporting,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -132,11 +131,19 @@ class AudioPlayerScreen extends StatelessWidget {
               children: [
                 Text(
                   '03:42 elapsed',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF1B1F1B)),
+                  style: TextStyle(
+                    fontSize: AppTypography.metadata,
+                    color: Color(0xFF1B1F1B),
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
                 Text(
                   '10:32 total',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF1B1F1B)),
+                  style: TextStyle(
+                    fontSize: AppTypography.metadata,
+                    color: Color(0xFF1B1F1B),
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ],
             ),
@@ -146,7 +153,7 @@ class AudioPlayerScreen extends StatelessWidget {
                 'Drag progress bar to seek.',
                 style: TextStyle(
                   color: Color(0xFF1B1F1B),
-                  fontSize: 12,
+                  fontSize: AppTypography.supporting,
                   fontWeight: FontWeight.w400,
                 ),
               ),
@@ -175,8 +182,8 @@ class AudioPlayerScreen extends StatelessWidget {
                       'Pause',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
+                        fontSize: AppTypography.button,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -201,8 +208,8 @@ class AudioPlayerScreen extends StatelessWidget {
                 'Download Audio • 10 MB',
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+                  fontSize: AppTypography.button,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -239,7 +246,7 @@ class _MiniControl extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: Color(0xFF1E5B4C),
-                fontSize: 11,
+                fontSize: AppTypography.metadata,
                 fontWeight: FontWeight.w500,
               ),
             ),
