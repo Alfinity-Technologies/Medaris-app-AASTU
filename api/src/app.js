@@ -11,6 +11,9 @@ const adminNotificationRouter = require('./routes/adminNotifications');
 const qiratScheduleRouter = require('./routes/qiratSchedules');
 const kitabRouter = require('./routes/kitabs');
 const materialFileRouter = require('./routes/materialFiles');
+const eventRouter = require('./routes/events');
+const deviceProfileRouter = require('./routes/deviceProfiles');
+const dashboardRouter = require('./routes/dashboard');
 
 const app = express();
 
@@ -95,6 +98,10 @@ app.use('/api/kitabs', kitabRouter);
 app.use('/api/admin/kitabs', kitabRouter);
 app.use('/api/material-files', materialFileRouter);
 app.use('/api/admin/material-files', materialFileRouter);
+app.use('/api/events', eventRouter);
+app.use('/api/admin/events', eventRouter);
+app.use('/api/profiles', deviceProfileRouter);
+app.use('/api/dashboard', dashboardRouter);
 
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);

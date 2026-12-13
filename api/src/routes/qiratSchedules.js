@@ -57,9 +57,9 @@ function validateSchedule(body) {
 
   return {
     data: {
-      lessonDate,
-      startTime,
-      endTime,
+      lessonDate: date,
+      startTime: new Date(`1970-01-01T${startTime}Z`),
+      endTime: new Date(`1970-01-01T${endTime}Z`),
       location,
       lessonTitle: body.lessonTitle ? String(body.lessonTitle).trim() : null,
       kitabId: body.kitabId ? String(body.kitabId).trim() : null,
@@ -107,7 +107,7 @@ router.get('/upcoming', async (req, res, next) => {
   try {
     const today = new Date().toISOString().slice(0, 10);
     const sessions = await prisma.qiratSchedule.findMany({
-      where: { lessonDate: { gte: today }, status: 'SCHEDULED' },
+      where: { lessonDate: { gte: new Date(`${today}T00:00:00Z`) }, status: 'SCHEDULED' },
       orderBy: [{ lessonDate: 'asc' }, { startTime: 'asc' }],
     });
     return res.json({ success: true, data: sessions.map(serializeSchedule) });
@@ -120,7 +120,7 @@ router.get('/previous', async (req, res, next) => {
   try {
     const today = new Date().toISOString().slice(0, 10);
     const sessions = await prisma.qiratSchedule.findMany({
-      where: { lessonDate: { lt: today } },
+      where: { lessonDate: { lt: new Date(`${today}T00:00:00Z`) } },
       orderBy: [{ lessonDate: 'desc' }, { startTime: 'desc' }],
     });
     return res.json({ success: true, data: sessions.map(serializeSchedule) });
@@ -144,8 +144,8 @@ router.get('/weekly', async (req, res, next) => {
     const sessions = await prisma.qiratSchedule.findMany({
       where: {
         lessonDate: {
-          gte: start,
-          lte: endDate.toISOString().slice(0, 10),
+          gte: new Date(`${start}T00:00:00Z`),
+          lte: new Date(`${endDate.toISOString().slice(0, 10)}T00:00:00Z`),
         },
       },
       orderBy: [{ lessonDate: 'asc' }, { startTime: 'asc' }],
@@ -165,7 +165,7 @@ router.get('/date/:date', async (req, res, next) => {
     }
 
     const sessions = await prisma.qiratSchedule.findMany({
-      where: { lessonDate: date },
+      where: { lessonDate: new Date(`${date}T00:00:00Z`) },
       orderBy: [{ startTime: 'asc' }],
     });
 
@@ -241,10 +241,14 @@ router.patch('/:id', requireAdmin, async (req, res, next) => {
 
     const startTime = typeof merged.startTime === 'string'
       ? merged.startTime.slice(0, 8)
-      : existing.startTime;
+      : merged.startTime instanceof Date
+        ? merged.startTime.toISOString().slice(11, 19)
+        : existing.startTime.toISOString().slice(11, 19);
     const endTime = typeof merged.endTime === 'string'
       ? merged.endTime.slice(0, 8)
-      : existing.endTime;
+      : merged.endTime instanceof Date
+        ? merged.endTime.toISOString().slice(11, 19)
+        : existing.endTime.toISOString().slice(11, 19);
     const lessonDate = merged.lessonDate instanceof Date
       ? merged.lessonDate.toISOString().slice(0, 10)
       : String(merged.lessonDate).slice(0, 10);
@@ -283,7 +287,10 @@ router.patch('/:id', requireAdmin, async (req, res, next) => {
 
 router.delete('/:id', requireAdmin, async (req, res, next) => {
   try {
-    await prisma.qiratSchedule.delete({ where: { id: req.params.id } });
+    await prisma.$transaction(async (tx) => {
+      await tx.notification.deleteMany({ where: { scheduleId: req.params.id } });
+      await tx.qiratSchedule.delete({ where: { id: req.params.id } });
+    });
     return res.json({ success: true, message: 'Qirat session deleted.' });
   } catch (error) {
     if (error.code === 'P2025') {

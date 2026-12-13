@@ -1,6 +1,12 @@
 const express = require('express');
 const prisma = require('../database/client');
 const requireAdmin = require('../middleware/requireAdmin');
+const {
+  createInstallationSecret,
+  findAuthorizedInstallation,
+  hashInstallationSecret,
+  hasInstallationSecret,
+} = require('../services/deviceInstallationAuth');
 
 const router = express.Router();
 
@@ -24,24 +30,6 @@ function serializeDelivery(delivery) {
   };
 }
 
-async function findInstallation(req) {
-  const installationUuid = String(req.query.installationUuid || req.body?.installationUuid || '').trim();
-
-  if (!installationUuid) {
-    return { error: 'installationUuid is required.' };
-  }
-
-  const installation = await prisma.deviceInstallation.findUnique({
-    where: { installationUuid },
-  });
-
-  if (!installation) {
-    return { error: 'Unknown anonymous installation.' };
-  }
-
-  return { installation };
-}
-
 router.post('/installations/register', async (req, res, next) => {
   try {
     const installationUuid = String(req.body.installationUuid || '').trim();
@@ -51,30 +39,46 @@ router.post('/installations/register', async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'installationUuid and platform (ANDROID or IOS) are required.' });
     }
 
-    const installation = await prisma.deviceInstallation.upsert({
+    let installation = await prisma.deviceInstallation.findUnique({
       where: { installationUuid },
-      create: {
-        installationUuid,
-        platform,
-        pushToken: req.body.pushToken ? String(req.body.pushToken).trim() : null,
-        languageCode: String(req.body.languageCode || 'en').trim().slice(0, 35),
-        notificationEnabled: req.body.notificationEnabled !== false,
-        announcementNotificationsEnabled: req.body.announcementNotificationsEnabled !== false,
-        kitabNotificationsEnabled: req.body.kitabNotificationsEnabled !== false,
-        eventNotificationsEnabled: req.body.eventNotificationsEnabled !== false,
-        lastSeenAt: new Date(),
-      },
-      update: {
-        platform,
-        pushToken: req.body.pushToken ? String(req.body.pushToken).trim() : undefined,
-        languageCode: req.body.languageCode ? String(req.body.languageCode).trim().slice(0, 35) : undefined,
-        notificationEnabled: req.body.notificationEnabled,
-        announcementNotificationsEnabled: req.body.announcementNotificationsEnabled,
-        kitabNotificationsEnabled: req.body.kitabNotificationsEnabled,
-        eventNotificationsEnabled: req.body.eventNotificationsEnabled,
-        lastSeenAt: new Date(),
-      },
     });
+    let installationSecret;
+
+    if (installation) {
+      if (!hasInstallationSecret(installation, req)) {
+        return res.status(401).json({ success: false, message: 'Invalid installation credentials.' });
+      }
+
+      installation = await prisma.deviceInstallation.update({
+        where: { id: installation.id },
+        data: {
+          platform,
+          pushToken: req.body.pushToken ? String(req.body.pushToken).trim() : undefined,
+          languageCode: req.body.languageCode ? String(req.body.languageCode).trim().slice(0, 35) : undefined,
+          notificationEnabled: req.body.notificationEnabled,
+          announcementNotificationsEnabled: req.body.announcementNotificationsEnabled,
+          kitabNotificationsEnabled: req.body.kitabNotificationsEnabled,
+          eventNotificationsEnabled: req.body.eventNotificationsEnabled,
+          lastSeenAt: new Date(),
+        },
+      });
+    } else {
+      installationSecret = createInstallationSecret();
+      installation = await prisma.deviceInstallation.create({
+        data: {
+          installationUuid,
+          authTokenHash: hashInstallationSecret(installationSecret),
+          platform,
+          pushToken: req.body.pushToken ? String(req.body.pushToken).trim() : null,
+          languageCode: String(req.body.languageCode || 'en').trim().slice(0, 35),
+          notificationEnabled: req.body.notificationEnabled !== false,
+          announcementNotificationsEnabled: req.body.announcementNotificationsEnabled !== false,
+          kitabNotificationsEnabled: req.body.kitabNotificationsEnabled !== false,
+          eventNotificationsEnabled: req.body.eventNotificationsEnabled !== false,
+          lastSeenAt: new Date(),
+        },
+      });
+    }
 
     if (installation.notificationEnabled) {
       const notifications = await prisma.notification.findMany({
@@ -109,6 +113,7 @@ router.post('/installations/register', async (req, res, next) => {
         platform: installation.platform,
         languageCode: installation.languageCode,
         notificationEnabled: installation.notificationEnabled,
+        ...(installationSecret ? { installationSecret } : {}),
       },
     });
   } catch (error) {
@@ -118,9 +123,9 @@ router.post('/installations/register', async (req, res, next) => {
 
 router.get('/', async (req, res, next) => {
   try {
-    const resolved = await findInstallation(req);
+    const resolved = await findAuthorizedInstallation(req);
     if (resolved.error) {
-      return res.status(400).json({ success: false, message: resolved.error });
+      return res.status(resolved.status).json({ success: false, message: resolved.error });
     }
 
     const page = Math.max(Number(req.query.page) || 1, 1);
@@ -160,9 +165,9 @@ router.get('/', async (req, res, next) => {
 
 router.get('/unread-count', async (req, res, next) => {
   try {
-    const resolved = await findInstallation(req);
+    const resolved = await findAuthorizedInstallation(req);
     if (resolved.error) {
-      return res.status(400).json({ success: false, message: resolved.error });
+      return res.status(resolved.status).json({ success: false, message: resolved.error });
     }
 
     const count = await prisma.notificationDelivery.count({
@@ -181,9 +186,9 @@ router.get('/unread-count', async (req, res, next) => {
 
 router.post('/read-all', async (req, res, next) => {
   try {
-    const resolved = await findInstallation(req);
+    const resolved = await findAuthorizedInstallation(req);
     if (resolved.error) {
-      return res.status(400).json({ success: false, message: resolved.error });
+      return res.status(resolved.status).json({ success: false, message: resolved.error });
     }
 
     const now = new Date();
@@ -204,9 +209,9 @@ router.post('/read-all', async (req, res, next) => {
 
 router.post('/:id/read', async (req, res, next) => {
   try {
-    const resolved = await findInstallation(req);
+    const resolved = await findAuthorizedInstallation(req);
     if (resolved.error) {
-      return res.status(400).json({ success: false, message: resolved.error });
+      return res.status(resolved.status).json({ success: false, message: resolved.error });
     }
 
     const now = new Date();
@@ -238,9 +243,9 @@ router.post('/:id/read', async (req, res, next) => {
 
 router.post('/:id/unread', async (req, res, next) => {
   try {
-    const resolved = await findInstallation(req);
+    const resolved = await findAuthorizedInstallation(req);
     if (resolved.error) {
-      return res.status(400).json({ success: false, message: resolved.error });
+      return res.status(resolved.status).json({ success: false, message: resolved.error });
     }
 
     const delivery = await prisma.notificationDelivery.findUnique({
@@ -272,9 +277,9 @@ router.post('/:id/unread', async (req, res, next) => {
 
 router.get('/:id', async (req, res, next) => {
   try {
-    const resolved = await findInstallation(req);
+    const resolved = await findAuthorizedInstallation(req);
     if (resolved.error) {
-      return res.status(400).json({ success: false, message: resolved.error });
+      return res.status(resolved.status).json({ success: false, message: resolved.error });
     }
 
     const delivery = await prisma.notificationDelivery.findUnique({

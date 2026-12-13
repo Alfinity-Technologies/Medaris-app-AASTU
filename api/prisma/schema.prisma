@@ -327,9 +327,12 @@ model NotificationDelivery {
 model DeviceInstallation {
   id                           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   installationUuid             String   @unique @map("installation_uuid") @db.Uuid
+  authTokenHash                String?  @map("auth_token_hash") @db.VarChar(64)
   pushToken                    String?  @unique @map("push_token") @db.VarChar(500)
   platform                     Platform
   languageCode                 String   @default("en") @map("language_code") @db.VarChar(35)
+  profileName                  String?  @map("profile_name") @db.VarChar(200)
+  profilePictureStorageKey     String?  @unique @map("profile_picture_storage_key") @db.Text
   notificationEnabled          Boolean  @default(true) @map("notification_enabled")
   announcementNotificationsEnabled Boolean @default(true) @map("announcement_notifications_enabled")
   kitabNotificationsEnabled    Boolean  @default(true) @map("kitab_notifications_enabled")

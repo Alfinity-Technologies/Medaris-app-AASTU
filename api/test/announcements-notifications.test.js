@@ -15,6 +15,7 @@ let server;
 let baseUrl;
 let adminId;
 let accessToken;
+let installationSecret;
 
 async function request(path, options = {}) {
   const response = await fetch(`${baseUrl}${path}`, {
@@ -184,19 +185,39 @@ test('anonymous installation notification read/unread flow', async () => {
     }),
   });
   assert.equal(register.response.status, 200);
+  installationSecret = register.body.data.installationSecret;
+  assert.match(installationSecret, /^[a-f0-9]{64}$/);
 
-  const list = await request('/api/notifications?installationUuid=00000000-0000-4000-8000-000000000001&page=1&limit=20');
+  const unauthorized = await request('/api/notifications?installationUuid=00000000-0000-4000-8000-000000000001');
+  assert.equal(unauthorized.response.status, 401);
+
+  const takeover = await request('/api/notifications/installations/register', {
+    method: 'POST',
+    body: JSON.stringify({
+      installationUuid: '00000000-0000-4000-8000-000000000001',
+      platform: 'IOS',
+      pushToken: 'attacker-token',
+    }),
+  });
+  assert.equal(takeover.response.status, 401);
+
+  const list = await request('/api/notifications?installationUuid=00000000-0000-4000-8000-000000000001&page=1&limit=20', {
+    headers: { authorization: `Bearer ${installationSecret}` },
+  });
   assert.equal(list.response.status, 200);
 
   const notification = list.body.data.find((item) => item.notificationType === 'ANNOUNCEMENT');
   assert.equal(notification ? true : false, true);
 
-  const unreadBefore = await request('/api/notifications/unread-count?installationUuid=00000000-0000-4000-8000-000000000001');
+  const unreadBefore = await request('/api/notifications/unread-count?installationUuid=00000000-0000-4000-8000-000000000001', {
+    headers: { authorization: `Bearer ${installationSecret}` },
+  });
   assert.equal(unreadBefore.response.status, 200);
   assert.equal(unreadBefore.body.data.unreadCount >= 1, true);
 
   const read = await request(`/api/notifications/${notification.id}/read`, {
     method: 'POST',
+    headers: { authorization: `Bearer ${installationSecret}` },
     body: JSON.stringify({ installationUuid: '00000000-0000-4000-8000-000000000001' }),
   });
   assert.equal(read.response.status, 200);
@@ -204,6 +225,7 @@ test('anonymous installation notification read/unread flow', async () => {
 
   const unread = await request(`/api/notifications/${notification.id}/unread`, {
     method: 'POST',
+    headers: { authorization: `Bearer ${installationSecret}` },
     body: JSON.stringify({ installationUuid: '00000000-0000-4000-8000-000000000001' }),
   });
   assert.equal(unread.response.status, 200);
@@ -211,11 +233,14 @@ test('anonymous installation notification read/unread flow', async () => {
 
   const readAll = await request('/api/notifications/read-all', {
     method: 'POST',
+    headers: { authorization: `Bearer ${installationSecret}` },
     body: JSON.stringify({ installationUuid: '00000000-0000-4000-8000-000000000001' }),
   });
   assert.equal(readAll.response.status, 200);
 
-  const single = await request(`/api/notifications/${notification.id}?installationUuid=00000000-0000-4000-8000-000000000001`);
+  const single = await request(`/api/notifications/${notification.id}?installationUuid=00000000-0000-4000-8000-000000000001`, {
+    headers: { authorization: `Bearer ${installationSecret}` },
+  });
   assert.equal(single.response.status, 200);
 
   assert.ok(announcementId);

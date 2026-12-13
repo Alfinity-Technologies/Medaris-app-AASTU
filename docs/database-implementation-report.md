@@ -90,6 +90,24 @@
 - Notification list, single notification, read, unread, read-all, and unread-count operations.
 - Admin notification creation for announcement, kitab, and event sources.
 
+## Qirat and File Management Implemented
+
+- Qirat schedule CRUD, upcoming/previous/weekly/date filters, and schedule notifications.
+- Kitab/learning-material CRUD, category and author fields, current/previous retrieval, and publication state.
+- PDF/audio metadata and upload replacement/deletion routes.
+- Cloudflare R2 S3-compatible upload, delete, direct download, and signed URL support.
+- PDF viewing and server-side file type/size validation.
+
+R2 credentials remain environment-only and are documented in `docs/qirat-file-api.md`.
+
+## Events, Profiles & Dashboard Implemented
+
+- Single `ADMIN` role with active-account database verification.
+- Administrator permissions set for protected modules and `401`/`403` handling.
+- Event CRUD, publish/archive, category filtering, upcoming/past retrieval, and optional R2 posters.
+- Anonymous installation profiles, English/Amharic preferences, notification preferences, and R2 profile pictures.
+- Public dashboard aggregate for announcements, sessions, events, learning materials, current kitab, and unread notifications.
+
 ## Recommended Next Milestone
 
-Implement Qirat and event write endpoints using the notification service so schedule updates and new materials automatically generate notifications.
+Implement administrator access requests/invitations and refresh-session endpoints, then integrate the React dashboard and Flutter profile/dashboard screens.
