@@ -16,7 +16,7 @@ router.post('/', requireAdmin, async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Title, body, and sourceId are required.' });
     }
 
-    if (!['ANNOUNCEMENT', 'KITAB', 'EVENT'].includes(notificationType)) {
+    if (!['ANNOUNCEMENT', 'KITAB', 'EVENT', 'SCHEDULE'].includes(notificationType)) {
       return res.status(400).json({ success: false, message: 'notificationType must be ANNOUNCEMENT, KITAB, or EVENT.' });
     }
 
@@ -24,6 +24,7 @@ router.post('/', requireAdmin, async (req, res, next) => {
       ANNOUNCEMENT: 'announcement',
       KITAB: 'kitab',
       EVENT: 'event',
+      SCHEDULE: 'qiratSchedule',
     }[notificationType];
 
     const source = await prisma[sourceField].findUnique({ where: { id: sourceId } });
