@@ -1,54 +1,45 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/date_format.dart';
+import '../../../core/widgets/async_view.dart';
+import '../application/schedule_providers.dart';
+import '../domain/qirat_session.dart';
 
-class WeeklyQiratScheduleScreen extends StatefulWidget {
+class WeeklyQiratScheduleScreen extends ConsumerStatefulWidget {
   const WeeklyQiratScheduleScreen({super.key});
 
   @override
-  State<WeeklyQiratScheduleScreen> createState() =>
+  ConsumerState<WeeklyQiratScheduleScreen> createState() =>
       _WeeklyQiratScheduleScreenState();
 }
 
-class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
-  static final _firstMonday = DateTime(2026, 10, 19);
-  static const _weekdayNames = [
-    'Mon',
-    'Tue',
-    'Wed',
-    'Thu',
-    'Fri',
-    'Sat',
-    'Sun',
-  ];
-  static const _monthNames = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
+class _WeeklyQiratScheduleScreenState
+    extends ConsumerState<WeeklyQiratScheduleScreen> {
   int _weekOffset = 0;
-  int _selectedDay = 1;
+  int? _selectedDay;
 
-  DateTime get _weekStart => _firstMonday.add(Duration(days: _weekOffset * 7));
+  static DateTime get _baseMonday {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return today.subtract(Duration(days: now.weekday - 1));
+  }
+
+  DateTime get _weekStart => _baseMonday.add(Duration(days: _weekOffset * 7));
+
+  int get _effectiveDay =>
+      _selectedDay ?? (_weekOffset == 0 ? DateTime.now().weekday - 1 : 0);
 
   String _weekLabel(DateTime start, DateTime end) {
     if (start.month == end.month && start.year == end.year) {
-      return '${start.day}–${end.day} ${_monthNames[start.month - 1]} ${start.year}';
+      return '${start.day}–${end.day} ${formatMonthShort(start.month)} ${start.year}';
     }
-    return '${start.day} ${_monthNames[start.month - 1]} ${start.year} – '
-        '${end.day} ${_monthNames[end.month - 1]} ${end.year}';
+    return '${start.day} ${formatMonthShort(start.month)} ${start.year} – '
+        '${end.day} ${formatMonthShort(end.month)} ${end.year}';
   }
 
   @override
@@ -56,7 +47,8 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
     final primary = Theme.of(context).colorScheme.primary;
     final weekStart = _weekStart;
     final weekEnd = weekStart.add(const Duration(days: 6));
-    final selectedDate = weekStart.add(Duration(days: _selectedDay));
+    final selectedDate = weekStart.add(Duration(days: _effectiveDay));
+    final weekly = ref.watch(weeklyScheduleProvider(weekStart));
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -113,21 +105,29 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
                 TextButton(
                   onPressed: () => setState(() {
                     _weekOffset--;
+                    _selectedDay = null;
                   }),
                   style: TextButton.styleFrom(foregroundColor: primary),
                   child: const Text(
                     '< Previous week',
-                    style: TextStyle(fontSize: AppTypography.button, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: AppTypography.button,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 TextButton(
                   onPressed: () => setState(() {
                     _weekOffset++;
+                    _selectedDay = null;
                   }),
                   style: TextButton.styleFrom(foregroundColor: primary),
                   child: const Text(
                     'Next week >',
-                    style: TextStyle(fontSize: AppTypography.button, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: AppTypography.button,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
@@ -136,7 +136,7 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
             Row(
               children: List.generate(7, (index) {
                 final date = weekStart.add(Duration(days: index));
-                final isSelected = index == _selectedDay;
+                final isSelected = index == _effectiveDay;
 
                 return Expanded(
                   child: Padding(
@@ -149,7 +149,9 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          color: isSelected ? primary : const Color(0xFFF8F9FA),
+                          color: isSelected
+                              ? primary
+                              : const Color(0xFFF8F9FA),
                           border: Border.all(
                             color: isSelected
                                 ? primary
@@ -160,7 +162,7 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
                         child: Column(
                           children: [
                             Text(
-                              _weekdayNames[index],
+                              formatWeekdayShort(date),
                               style: TextStyle(
                                 color: isSelected
                                     ? Colors.white
@@ -189,36 +191,37 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
               }),
             ),
             const SizedBox(height: 24),
-            if (_selectedDay == 1 || _selectedDay == 3)
-              _QiratScheduleClassCard(
-                date: selectedDate,
-                weekday: _weekdayNames[_selectedDay],
-                primary: primary,
-                title: _selectedDay == 1
-                    ? 'Tuhfat al-Atfal · Lesson 03 — Noon Sakinah'
-                    : 'Tuhfat al-Atfal · Lesson 03 practice and revision',
-                room: _selectedDay == 1
-                    ? 'Room B-204 · Updated room (was B-201)'
-                    : 'Room B-201 · Bring your kitab',
-                highlighted: _selectedDay == 1,
-              )
-            else
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8F9FA),
-                  border: Border.all(color: const Color(0xFFE1E5E8)),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Text(
-                  'No Qirat classes scheduled for ${_weekdayNames[_selectedDay]}.',
-                  style: const TextStyle(
-                    color: Color(0xFF7D858B),
-                    fontSize: AppTypography.supporting,
-                  ),
-                ),
-              ),
+            AsyncView(
+              value: weekly,
+              onRetry: () => ref.invalidate(weeklyScheduleProvider(weekStart)),
+              builder: (sessions) {
+                final daySessions = sessions
+                    .where(
+                      (session) =>
+                          session.lessonDate.year == selectedDate.year &&
+                          session.lessonDate.month == selectedDate.month &&
+                          session.lessonDate.day == selectedDate.day,
+                    )
+                    .toList();
+
+                if (daySessions.isEmpty) {
+                  return _EmptySchedule(date: selectedDate);
+                }
+
+                return Column(
+                  children: [
+                    for (final session in daySessions)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _QiratScheduleClassCard(
+                          session: session,
+                          primary: primary,
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
             const SizedBox(height: 24),
             Row(
               children: [
@@ -226,7 +229,7 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
                 const SizedBox(width: 10),
                 const Expanded(
                   child: Text(
-                    'Latest update · 19 Oct 2026 · 09:00',
+                    'Schedule is updated by the Qirat program team.',
                     style: TextStyle(
                       color: Color(0xFF7D858B),
                       fontSize: AppTypography.metadata,
@@ -236,16 +239,33 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            const Text(
-              'Tuesday room changed from B-201 to B-204; time unchanged.',
-              style: TextStyle(
-                color: Color(0xFF7D858B),
-                fontSize: AppTypography.body,
-                height: 1.4,
-              ),
-            ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptySchedule extends StatelessWidget {
+  const _EmptySchedule({required this.date});
+
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8F9FA),
+        border: Border.all(color: const Color(0xFFE1E5E8)),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Text(
+        'No Qirat classes scheduled for ${formatWeekdayShort(date)}.',
+        style: const TextStyle(
+          color: Color(0xFF7D858B),
+          fontSize: AppTypography.supporting,
         ),
       ),
     );
@@ -254,37 +274,17 @@ class _WeeklyQiratScheduleScreenState extends State<WeeklyQiratScheduleScreen> {
 
 class _QiratScheduleClassCard extends StatelessWidget {
   const _QiratScheduleClassCard({
-    required this.date,
-    required this.weekday,
+    required this.session,
     required this.primary,
-    required this.title,
-    required this.room,
-    required this.highlighted,
   });
 
-  final DateTime date;
-  final String weekday;
+  final QiratSession session;
   final Color primary;
-  final String title;
-  final String room;
-  final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
-    final month = const [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ][date.month - 1];
+    final date = session.lessonDate;
+    final highlighted = session.status == 'SCHEDULED';
 
     return Container(
       width: double.infinity,
@@ -298,7 +298,7 @@ class _QiratScheduleClassCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '$weekday, ${date.day} $month · 08:00–09:00',
+            '${formatWeekdayShort(date)}, ${date.day} ${formatMonthShort(date.month)} · ${session.timeLabel}',
             style: TextStyle(
               color: primary,
               fontSize: AppTypography.supporting,
@@ -307,7 +307,7 @@ class _QiratScheduleClassCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            title,
+            session.title,
             style: const TextStyle(
               color: Color(0xFF1B1F1B),
               fontSize: AppTypography.cardTitle,
@@ -316,13 +316,24 @@ class _QiratScheduleClassCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            room,
+            session.location,
             style: const TextStyle(
               color: Color(0xFF7D858B),
               fontSize: AppTypography.supporting,
               fontWeight: FontWeight.w400,
             ),
           ),
+          if (session.status != 'SCHEDULED') ...[
+            const SizedBox(height: 10),
+            Text(
+              'Status: ${session.status.toLowerCase()}',
+              style: const TextStyle(
+                color: AppColors.mutedInk,
+                fontSize: AppTypography.metadata,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
         ],
       ),
     );

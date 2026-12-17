@@ -1,17 +1,22 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/async_view.dart';
+import '../application/event_providers.dart';
 import '../domain/campus_event.dart';
 import 'widgets/event_widgets.dart';
 
-class EventsScreen extends StatelessWidget {
+class EventsScreen extends ConsumerWidget {
   const EventsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final events = ref.watch(eventsProvider);
+
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
@@ -25,27 +30,61 @@ class EventsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 22),
-          EventTabs(upcomingSelected: false),
+          const EventTabs(upcomingSelected: false),
           const SizedBox(height: 20),
-          Text(
-            '19–25 Oct 2026 · 4 events · Tap a card to view Event Details.',
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: AppColors.mutedInk,
-              fontSize: AppTypography.body,
-              height: 1.45,
-            ),
+          AsyncView(
+            value: events,
+            onRetry: () => ref.invalidate(eventsProvider),
+            builder: (list) => _EventsList(events: list),
           ),
-          const SizedBox(height: 20),
-          for (final event in campusEvents)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: EventCard(
-                event: event,
-                onTap: () => context.push(AppRoutes.eventDetails(event.id)),
-              ),
-            ),
         ],
       ),
+    );
+  }
+}
+
+class _EventsList extends StatelessWidget {
+  const _EventsList({required this.events});
+
+  final List<CampusEvent> events;
+
+  @override
+  Widget build(BuildContext context) {
+    if (events.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 32),
+        child: Text(
+          'No events published yet.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: AppColors.mutedInk,
+            fontSize: AppTypography.body,
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${events.length} events · Tap a card to view Event Details.',
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            color: AppColors.mutedInk,
+            fontSize: AppTypography.body,
+            height: 1.45,
+          ),
+        ),
+        const SizedBox(height: 20),
+        for (final event in events)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: EventCard(
+              event: event,
+              onTap: () => context.push(AppRoutes.eventDetails(event.id)),
+            ),
+          ),
+      ],
     );
   }
 }

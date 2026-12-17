@@ -26,13 +26,19 @@ English and Amharic translations live in `lib/l10n/arb`. Flutter generates the t
 
 ## API configuration
 
-The Dio client reads `API_BASE_URL` at build time and defaults to `https://api.example.com`, which is only a placeholder. Set the real value after the backend team provides it:
+The Dio client reads `API_BASE_URL` at build time. When it is not provided the app
+falls back to the local API: `http://10.0.2.2:5000` on the Android emulator and
+`http://localhost:5000` elsewhere. Point it at a real host with:
 
 ```powershell
 flutter run --dart-define=API_BASE_URL=https://your-api-host
 ```
 
-No endpoint paths or request models are assumed. `ApiErrorInterceptor` attaches a user-safe `AppException` to Dio errors; feature repositories can translate that into their own UI state.
+The app registers itself as a device installation on first launch and stores the
+returned installation secret in `shared_preferences`. That secret authorizes
+profile and notification requests. `ApiErrorInterceptor` attaches a user-safe
+`AppException` to Dio errors, which the feature providers surface as
+loading/error/data states.
 
 ## Development commands
 
@@ -47,13 +53,18 @@ flutter run
 
 Run code generation again after adding Freezed or JSON-serializable models. Generated localization and model files should be checked in with the source that requires them.
 
-## Recommended next steps
+## Backend integration
 
-1. Confirm the production API base URL and agree on endpoint and response contracts with the backend team.
-2. Implement the Qirat domain contracts and data sources against those contracts, then add repositories and providers.
-3. Build the first user-facing Qirat list and wire it to real data, loading, empty, and error states.
-4. Select and validate PDF, audio, and offline-storage packages against required mobile platforms before implementing those feature slices.
-5. Add profile preferences and a language selector when their persistence behavior is defined.
+The mobile app is wired to the Express/Prisma API in `../api`:
+
+- Home uses `GET /api/dashboard`.
+- Qirat uses the kitab, material-file and announcement endpoints.
+- Events use the events endpoints; schedules use the weekly/date endpoints.
+- Notifications use the installation-authorized notification endpoints.
+- Profile settings use `GET`/`PATCH /api/profiles`.
+
+Start the API first (`api/.env` from `api/.env.example`, then `npm install`,
+`npm run db:deploy`, `npm run db:seed`, `npm run dev`).
 
 ## Getting Started
 

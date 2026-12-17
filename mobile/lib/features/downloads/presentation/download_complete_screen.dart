@@ -1,15 +1,42 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/date_format.dart';
+import '../../../core/utils/link_launcher.dart';
+import '../../../core/widgets/async_view.dart';
+import '../../kitabs/application/kitab_providers.dart';
+import '../../kitabs/domain/kitab.dart';
 
-class DownloadCompleteScreen extends StatelessWidget {
-  const DownloadCompleteScreen({super.key});
+class DownloadCompleteScreen extends ConsumerWidget {
+  const DownloadCompleteScreen({super.key, this.kitabId, this.fileId});
+
+  final String? kitabId;
+  final String? fileId;
+
+  Future<void> _open(
+    BuildContext context,
+    WidgetRef ref,
+    MaterialFile? file,
+  ) async {
+    if (file == null) return;
+    try {
+      final url = await ref.read(materialFileUrlProvider(file.id).future);
+      await openExternalUrl(url);
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not open file: $error')),
+      );
+    }
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final primary = Theme.of(context).colorScheme.primary;
+    final id = kitabId;
 
     return Scaffold(
       body: SafeArea(
@@ -19,7 +46,9 @@ class DownloadCompleteScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               InkWell(
-                onTap: () => context.go(AppRoutes.reader),
+                onTap: () => context.go(
+                  id == null ? AppRoutes.qirat : AppRoutes.readerFor(id),
+                ),
                 borderRadius: BorderRadius.circular(8),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -38,7 +67,7 @@ class DownloadCompleteScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'Download complete',
+                'Material download',
                 style:
                     Theme.of(context).textTheme.displayLarge?.copyWith(
                       fontSize: AppTypography.mainTitle,
@@ -51,110 +80,133 @@ class DownloadCompleteScreen extends StatelessWidget {
                       color: primary,
                     ),
               ),
-              const SizedBox(height: 82),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 20,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF0F7F2),
-                  border: Border.all(color: const Color(0xFF55B875)),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.check_circle_outline,
-                      size: 34,
-                      color: Color(0xFF37A65A),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(
-                        'Success — PDF saved for offline use',
-                        style: TextStyle(
-                          color: primary,
-                          fontSize: AppTypography.cardTitle,
-                          fontWeight: FontWeight.w700,
+              const SizedBox(height: 32),
+              if (id == null)
+                const Text('No kitab selected.')
+              else
+                AsyncView(
+                  value: ref.watch(kitabByIdProvider(id)),
+                  onRetry: () => ref.invalidate(kitabByIdProvider(id)),
+                  builder: (kitab) {
+                    final file = _resolveFile(kitab);
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 20,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF0F7F2),
+                            border: Border.all(
+                              color: const Color(0xFF55B875),
+                            ),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.download_done_outlined,
+                                size: 34,
+                                color: Color(0xFF37A65A),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Text(
+                                  file == null
+                                      ? 'No PDF is available for this kitab'
+                                      : 'Ready — tap below to open the PDF',
+                                  style: TextStyle(
+                                    color: primary,
+                                    fontSize: AppTypography.cardTitle,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8F9FA),
-                  border: Border.all(color: const Color(0xFFE1E5E8)),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.task_outlined, size: 38, color: primary),
-                    const SizedBox(height: 22),
-                    const Text(
-                      'Tuhfat al-Atfal',
-                      style: TextStyle(
-                        color: Color(0xFF1B1F1B),
-                        fontSize: AppTypography.cardTitle,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'PDF, 2.4 MB',
-                      style: TextStyle(
-                          color: Color(0xFF7D858B),
-                          fontSize: AppTypography.supporting,
-                          fontWeight: FontWeight.w400,
+                        const SizedBox(height: 24),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8F9FA),
+                            border: Border.all(
+                              color: const Color(0xFFE1E5E8),
+                            ),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.task_outlined,
+                                size: 38,
+                                color: primary,
+                              ),
+                              const SizedBox(height: 22),
+                              Text(
+                                kitab.title,
+                                style: const TextStyle(
+                                  color: Color(0xFF1B1F1B),
+                                  fontSize: AppTypography.cardTitle,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Text(
+                                file == null
+                                    ? 'PDF not uploaded'
+                                    : '${file.fileName} · ${formatFileSize(file.fileSizeBytes)}',
+                                style: const TextStyle(
+                                  color: Color(0xFF7D858B),
+                                  fontSize: AppTypography.supporting,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                    ),
-                    const SizedBox(height: 20),
-                    const Divider(height: 1, color: Color(0xFFE1E5E8)),
-                    const SizedBox(height: 18),
-                    Text(
-                      'Download: Complete',
-                      style: TextStyle(
-                        color: primary,
-                        fontSize: AppTypography.button,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+                        const SizedBox(height: 28),
+                        const Text(
+                          'The file is streamed securely from the Medaris server.',
+                          style: TextStyle(
+                            color: Color(0xFF7D858B),
+                            fontSize: AppTypography.body,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 30),
+                        _DownloadCompleteButton(
+                          label: 'Open PDF → PDF Reader',
+                          primary: true,
+                          onTap: () => _open(context, ref, file),
+                        ),
+                        const SizedBox(height: 14),
+                        _DownloadCompleteButton(
+                          label: 'Done → Kitab Details',
+                          primary: false,
+                          onTap: () => context.go(AppRoutes.readerFor(id)),
+                        ),
+                      ],
+                    );
+                  },
                 ),
-              ),
-              const SizedBox(height: 28),
-              const Text(
-                'You can read this document without a network connection.',
-                style: TextStyle(
-                  color: Color(0xFF7D858B),
-                  fontSize: AppTypography.body,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 30),
-              _DownloadCompleteButton(
-                label: 'Open saved PDF → PDF Reader',
-                primary: true,
-                onTap: () => context.go(AppRoutes.reader),
-              ),
-              const SizedBox(height: 14),
-              _DownloadCompleteButton(
-                label: 'Done → Kitab Details',
-                primary: false,
-                onTap: () => context.go(AppRoutes.reader),
-              ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  MaterialFile? _resolveFile(Kitab kitab) {
+    for (final file in kitab.pdfFiles) {
+      if (fileId == null || file.id == fileId) return file;
+    }
+    return null;
   }
 }
 

@@ -14,4 +14,23 @@ abstract final class AppRoutes {
   static const eventDetailsPath = '/events/:eventId';
 
   static String eventDetails(String eventId) => '/events/$eventId';
+
+  static String readerFor(String kitabId) =>
+      '$reader?kitabId=${Uri.encodeQueryComponent(kitabId)}';
+
+  static String audioFor({required String kitabId, String? fileId}) {
+    final params = {'kitabId': kitabId, 'fileId': ?fileId};
+    final query = params.entries
+        .map((entry) => '${entry.key}=${Uri.encodeQueryComponent(entry.value)}')
+        .join('&');
+    return '$audio?$query';
+  }
+
+  static String downloadCompleteFor({required String kitabId, String? fileId}) {
+    final params = {'kitabId': kitabId, 'fileId': ?fileId};
+    final query = params.entries
+        .map((entry) => '${entry.key}=${Uri.encodeQueryComponent(entry.value)}')
+        .join('&');
+    return '$downloadComplete?$query';
+  }
 }

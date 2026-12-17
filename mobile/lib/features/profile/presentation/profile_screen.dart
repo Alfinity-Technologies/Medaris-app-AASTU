@@ -1,32 +1,68 @@
-
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/network/api_session.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/async_view.dart';
+import '../application/device_providers.dart';
+import '../data/device_repository.dart';
+import '../domain/device_profile.dart';
 
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(deviceProfileProvider);
+
+    return SafeArea(
+      bottom: false,
+      child: AsyncView(
+        value: profile,
+        onRetry: () => ref.invalidate(deviceProfileProvider),
+        builder: (data) => _ProfileForm(
+          profile: data,
+          onSaved: () => ref.invalidate(deviceProfileProvider),
+        ),
+      ),
+    );
+  }
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
-  String _savedName = 'Amina Yusuf';
+class _ProfileForm extends ConsumerStatefulWidget {
+  const _ProfileForm({required this.profile, required this.onSaved});
 
+  final DeviceProfile profile;
+  final VoidCallback onSaved;
+
+  @override
+  ConsumerState<_ProfileForm> createState() => _ProfileFormState();
+}
+
+class _ProfileFormState extends ConsumerState<_ProfileForm> {
   late final TextEditingController _nameController;
-  String _selectedLanguage = 'English';
-  String _savedLanguage = 'English';
-  bool _qiratNotifications = true;
-  bool _eventNotifications = true;
-  bool _savedQiratNotifications = true;
-  bool _savedEventNotifications = true;
+  late String _savedName;
+  late String _selectedLanguage;
+  late String _savedLanguage;
+  late bool _qiratNotifications;
+  late bool _eventNotifications;
+  late bool _savedQiratNotifications;
+  late bool _savedEventNotifications;
   bool _attemptedSave = false;
+  bool _saving = false;
 
   @override
   void initState() {
     super.initState();
+    _savedName = widget.profile.profileName ?? '';
     _nameController = TextEditingController(text: _savedName);
+    _savedLanguage = widget.profile.languageCode == 'am' ? 'Amharic' : 'English';
+    _selectedLanguage = _savedLanguage;
+    _savedQiratNotifications = widget.profile.kitabs;
+    _qiratNotifications = _savedQiratNotifications;
+    _savedEventNotifications = widget.profile.events;
+    _eventNotifications = _savedEventNotifications;
   }
 
   @override
@@ -43,30 +79,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   String? get _nameError {
     final length = _nameController.text.trim().length;
-    if (length < 2) {
-      return 'Enter a display name (2–50 characters).';
-    }
-    if (length > 50) {
+    if (length < 2 || length > 50) {
       return 'Enter a display name (2–50 characters).';
     }
     return null;
   }
 
-  void _saveChanges() {
+  Future<void> _saveChanges() async {
     if (_nameError != null) {
-      setState(() {
-        _attemptedSave = true;
-      });
+      setState(() => _attemptedSave = true);
       return;
     }
 
-    setState(() {
-      _savedName = _nameController.text.trim();
-      _savedLanguage = _selectedLanguage;
-      _savedQiratNotifications = _qiratNotifications;
-      _savedEventNotifications = _eventNotifications;
-      _attemptedSave = false;
-    });
+    setState(() => _saving = true);
+    try {
+      final session = await ref.read(apiSessionProvider.future);
+      final store = ref.read(installationStoreProvider);
+      final updated = await DeviceRepository(session, store).updateProfile(
+        profileName: _nameController.text.trim(),
+        languageCode: _selectedLanguage == 'Amharic' ? 'am' : 'en',
+        kitabs: _qiratNotifications,
+        events: _eventNotifications,
+      );
+      if (!mounted) return;
+      setState(() {
+        _savedName = updated.profileName ?? '';
+        _nameController.text = _savedName;
+        _savedLanguage = _selectedLanguage;
+        _savedQiratNotifications = _qiratNotifications;
+        _savedEventNotifications = _eventNotifications;
+        _attemptedSave = false;
+        _saving = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile saved.')),
+      );
+      widget.onSaved();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save profile: $error')),
+      );
+    }
   }
 
   void _cancelChanges() {
@@ -84,237 +139,220 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final nameError = _nameError;
     final showValidation = _attemptedSave && nameError != null;
 
-    return SafeArea(
-      bottom: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(8, 18, 8, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Profile and Settings',
-              style: TextStyle(
-                color: AppColors.green,
-                fontSize: AppTypography.mainTitle,
-                height: 1.1,
-                fontWeight: FontWeight.w800,
-              ),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(8, 18, 8, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Profile and Settings',
+            style: TextStyle(
+              color: AppColors.green,
+              fontSize: AppTypography.mainTitle,
+              height: 1.1,
+              fontWeight: FontWeight.w800,
             ),
-
-            const SizedBox(height: 26),
-
-            Text(
-              _savedName,
-              style: const TextStyle(
-                color: AppColors.ink,
-                fontSize: AppTypography.greeting,
-                height: 1.1,
-                fontWeight: FontWeight.w700,
-              ),
+          ),
+          const SizedBox(height: 26),
+          Text(
+            widget.profile.displayName,
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: AppTypography.greeting,
+              height: 1.1,
+              fontWeight: FontWeight.w700,
             ),
-
-            const SizedBox(height: 8),
-
-            const Text(
-              'Student ID: ST-024 (read-only) · Qirat Program',
-              style: TextStyle(
-                color: AppColors.mutedInk,
-                fontSize: AppTypography.supporting,
-                height: 1.35,
-                fontWeight: FontWeight.w400,
-              ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${widget.profile.platform} device · Qirat Program',
+            style: const TextStyle(
+              color: AppColors.mutedInk,
+              fontSize: AppTypography.supporting,
+              height: 1.35,
+              fontWeight: FontWeight.w400,
             ),
-
-            const SizedBox(height: 22),
-
-            const Text(
-              'Display name (required)',
-              style: TextStyle(
-                color: AppColors.ink,
-                fontSize: AppTypography.sectionHeading,
-                height: 1.2,
-                fontWeight: FontWeight.w700,
-              ),
+          ),
+          const SizedBox(height: 22),
+          const Text(
+            'Display name (required)',
+            style: TextStyle(
+              color: AppColors.ink,
+              fontSize: AppTypography.sectionHeading,
+              height: 1.2,
+              fontWeight: FontWeight.w700,
             ),
-
-            const SizedBox(height: 10),
-
-            if (showValidation)
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF5F5),
-                  border: Border.all(
-                    color: const Color(0xFFF2A7A7),
-                    width: 2,
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.error_outline,
-                          color: Color(0xFFE33C55),
-                          size: 28,
-                        ),
-                        SizedBox(width: 10),
-                        Text(
-                          'Changes not saved',
-                          style: TextStyle(
-                            color: Color(0xFFD72E45),
-                            fontSize: AppTypography.sectionHeading,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    SizedBox(height: 10),
-
-                    Text(
-                      'Please correct the display name below. Your previously saved profile is unchanged.',
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontSize: AppTypography.body,
-                        height: 1.45,
-                        fontWeight: FontWeight.w400,
+          ),
+          const SizedBox(height: 10),
+          if (showValidation)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF5F5),
+                border: Border.all(color: const Color(0xFFF2A7A7), width: 2),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        color: Color(0xFFE33C55),
+                        size: 28,
                       ),
+                      SizedBox(width: 10),
+                      Text(
+                        'Changes not saved',
+                        style: TextStyle(
+                          color: Color(0xFFD72E45),
+                          fontSize: AppTypography.sectionHeading,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    'Please correct the display name below. Your previously saved profile is unchanged.',
+                    style: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: AppTypography.body,
+                      height: 1.45,
+                      fontWeight: FontWeight.w400,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-
-            TextField(
-              controller: _nameController,
-              style: const TextStyle(
+            ),
+          TextField(
+            controller: _nameController,
+            style: const TextStyle(
+              fontSize: AppTypography.body,
+              fontWeight: FontWeight.w400,
+            ),
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: 'Enter your name',
+              hintStyle: const TextStyle(
                 fontSize: AppTypography.body,
                 fontWeight: FontWeight.w400,
               ),
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: 'Enter your name',
-                hintStyle: const TextStyle(
-                  fontSize: AppTypography.body,
-                  fontWeight: FontWeight.w400,
-                ),
-                errorStyle: const TextStyle(
-                  fontSize: AppTypography.metadata,
-                  fontWeight: FontWeight.w500,
-                ),
-                errorText: showValidation ? nameError : null,
-                suffixIcon: showValidation
-                    ? const Icon(
-                        Icons.error_outline,
-                        color: Color(0xFFE33C55),
-                      )
-                    : null,
+              errorStyle: const TextStyle(
+                fontSize: AppTypography.metadata,
+                fontWeight: FontWeight.w500,
               ),
+              errorText: showValidation ? nameError : null,
+              suffixIcon: showValidation
+                  ? const Icon(Icons.error_outline, color: Color(0xFFE33C55))
+                  : null,
             ),
-
-            const SizedBox(height: 24),
-
-            const Text(
-              'Language preference',
-              style: TextStyle(
-                color: AppColors.ink,
-                fontSize: AppTypography.sectionHeading,
-                height: 1.2,
-                fontWeight: FontWeight.w700,
+          ),
+          const SizedBox(height: 24),
+          const Text(
+            'Language preference',
+            style: TextStyle(
+              color: AppColors.ink,
+              fontSize: AppTypography.sectionHeading,
+              height: 1.2,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _LanguageButton(
+                  label: 'English',
+                  selected: _selectedLanguage == 'English',
+                  onTap: () => setState(() => _selectedLanguage = 'English'),
+                ),
               ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _LanguageButton(
+                  label: 'Amharic',
+                  selected: _selectedLanguage == 'Amharic',
+                  onTap: () => setState(() => _selectedLanguage = 'Amharic'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          const Text(
+            'Notification preferences',
+            style: TextStyle(
+              color: AppColors.ink,
+              fontSize: AppTypography.sectionHeading,
+              height: 1.15,
+              fontWeight: FontWeight.w700,
             ),
-
+          ),
+          const SizedBox(height: 8),
+          _NotificationRow(
+            label: 'Qirat updates & new materials',
+            value: _qiratNotifications,
+            onChanged: (value) => setState(() => _qiratNotifications = value),
+          ),
+          const SizedBox(height: 12),
+          _NotificationRow(
+            label: 'Campus event reminders',
+            value: _eventNotifications,
+            onChanged: (value) => setState(() => _eventNotifications = value),
+          ),
+          const SizedBox(height: 28),
+          SizedBox(
+            width: double.infinity,
+            height: 58,
+            child: ElevatedButton(
+              onPressed: _isDirty && !_saving ? _saveChanges : null,
+              style: ElevatedButton.styleFrom(
+                disabledBackgroundColor: const Color(0xFFDDE2E5),
+                disabledForegroundColor: const Color(0xFF8A9197),
+                backgroundColor: AppColors.green,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: _saving
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text(
+                      'Save changes',
+                      style: TextStyle(
+                        fontSize: AppTypography.button,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+            ),
+          ),
+          if (showValidation) ...[
             const SizedBox(height: 10),
-
-            Row(
-              children: [
-                Expanded(
-                  child: _LanguageButton(
-                    label: 'English',
-                    selected: _selectedLanguage == 'English',
-                    onTap: () =>
-                        setState(() => _selectedLanguage = 'English'),
-                  ),
-                ),
-
-                const SizedBox(width: 12),
-
-                Expanded(
-                  child: _LanguageButton(
-                    label: 'Amharic',
-                    selected: _selectedLanguage == 'Amharic',
-                    onTap: () =>
-                        setState(() => _selectedLanguage = 'Amharic'),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 10),
-
-            const Text(
-              'Assumption: English and አማርኛ supported; confirm availability.',
-              style: TextStyle(
-                color: AppColors.mutedInk,
-                fontSize: AppTypography.supporting,
-                height: 1.35,
-                fontWeight: FontWeight.w400,
-              ),
-            ),
-
-            const SizedBox(height: 24),
-
-            const Text(
-              'Notification preferences',
-              style: TextStyle(
-                color: AppColors.ink,
-                fontSize: AppTypography.sectionHeading,
-                height: 1.15,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-
-            const SizedBox(height: 8),
-
-            _NotificationRow(
-              label: 'Qirat updates & new materials',
-              value: _qiratNotifications,
-              onChanged: (value) =>
-                  setState(() => _qiratNotifications = value),
-            ),
-
-            const SizedBox(height: 12),
-
-            _NotificationRow(
-              label: 'Campus event reminders',
-              value: _eventNotifications,
-              onChanged: (value) =>
-                  setState(() => _eventNotifications = value),
-            ),
-
-            const SizedBox(height: 28),
-
             SizedBox(
               width: double.infinity,
               height: 58,
-              child: ElevatedButton(
-                onPressed: _isDirty ? _saveChanges : null,
-                style: ElevatedButton.styleFrom(
-                  disabledBackgroundColor: const Color(0xFFDDE2E5),
-                  disabledForegroundColor: const Color(0xFF8A9197),
-                  backgroundColor: AppColors.green,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
+              child: OutlinedButton(
+                onPressed: _cancelChanges,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.green,
+                  side: const BorderSide(color: AppColors.green, width: 2),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
                 child: const Text(
-                  'Save changes',
+                  'Cancel edits → Profile and Settings',
                   style: TextStyle(
                     fontSize: AppTypography.button,
                     fontWeight: FontWeight.w600,
@@ -322,37 +360,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             ),
-
-            if (showValidation) ...[
-              const SizedBox(height: 10),
-
-              SizedBox(
-                width: double.infinity,
-                height: 58,
-                child: OutlinedButton(
-                  onPressed: _cancelChanges,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.green,
-                    side: const BorderSide(
-                      color: AppColors.green,
-                      width: 2,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text(
-                    'Cancel edits → Profile and Settings',
-                    style: TextStyle(
-                      fontSize: AppTypography.button,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
@@ -376,10 +385,8 @@ class _LanguageButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
-          foregroundColor:
-              selected ? AppColors.green : AppColors.mutedInk,
-          backgroundColor:
-              selected ? const Color(0xFFF7FBF9) : Colors.white,
+          foregroundColor: selected ? AppColors.green : AppColors.mutedInk,
+          backgroundColor: selected ? const Color(0xFFF7FBF9) : Colors.white,
           side: BorderSide(
             color: selected ? AppColors.green : AppColors.line,
             width: selected ? 2 : 1,
@@ -397,9 +404,7 @@ class _LanguageButton extends StatelessWidget {
                   : Icons.radio_button_unchecked,
               size: 20,
             ),
-
             const SizedBox(width: 8),
-
             Text(
               label,
               style: const TextStyle(
@@ -429,14 +434,9 @@ class _NotificationRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 4,
-        vertical: 8,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       decoration: const BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: AppColors.line),
-        ),
+        border: Border(bottom: BorderSide(color: AppColors.line)),
       ),
       child: Row(
         children: [
@@ -451,7 +451,6 @@ class _NotificationRow extends StatelessWidget {
               ),
             ),
           ),
-
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -461,7 +460,6 @@ class _NotificationRow extends StatelessWidget {
                 activeThumbColor: Colors.white,
                 activeTrackColor: AppColors.green,
               ),
-
               Text(
                 '${value ? 'On' : 'Off'} · Change',
                 style: const TextStyle(

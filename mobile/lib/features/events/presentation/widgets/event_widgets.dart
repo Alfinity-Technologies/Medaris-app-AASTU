@@ -112,7 +112,7 @@ class EventCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                '${event.date.replaceAll(' 2026', '')} · ${event.time}',
+                '${event.date} · ${event.time}',
                 style: const TextStyle(
                   color: AppColors.green,
                   fontSize: AppTypography.supporting,

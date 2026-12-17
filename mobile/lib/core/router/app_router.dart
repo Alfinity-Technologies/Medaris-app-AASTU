@@ -6,6 +6,7 @@ import '../../features/events/presentation/event_details_screen.dart';
 import '../../features/events/presentation/events_screen.dart';
 import '../../features/events/presentation/upcoming_events_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/qirat/presentation/audio_player_screen.dart';
 import '../../features/qirat/presentation/qirat_detail_screen.dart';
 import '../../features/qirat/presentation/qirat_screen.dart';
@@ -26,7 +27,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.downloadComplete,
-        builder: (context, state) => const DownloadCompleteScreen(),
+        builder: (context, state) => DownloadCompleteScreen(
+          kitabId: state.uri.queryParameters['kitabId'],
+          fileId: state.uri.queryParameters['fileId'],
+        ),
       ),
       ShellRoute(
         builder: (context, state, child) => AppShell(child: child),
@@ -41,11 +45,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: AppRoutes.reader,
-            builder: (context, state) => const QiratDetailScreen(),
+            builder: (context, state) => QiratDetailScreen(
+              kitabId: state.uri.queryParameters['kitabId'],
+            ),
           ),
           GoRoute(
             path: AppRoutes.audio,
-            builder: (context, state) => const AudioPlayerScreen(),
+            builder: (context, state) => AudioPlayerScreen(
+              kitabId: state.uri.queryParameters['kitabId'],
+              fileId: state.uri.queryParameters['fileId'],
+            ),
           ),
           GoRoute(
             path: AppRoutes.downloads,
@@ -70,7 +79,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: AppRoutes.notifications,
-            builder: (context, state) => const ModulePlaceholderScreen(),
+            builder: (context, state) => const NotificationsScreen(),
           ),
           GoRoute(
             path: AppRoutes.profile,

@@ -1,16 +1,24 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/async_view.dart';
+import '../../announcements/application/announcement_providers.dart';
+import '../../kitabs/application/kitab_providers.dart';
+import '../../kitabs/domain/kitab.dart';
 
-class QiratScreen extends StatelessWidget {
+class QiratScreen extends ConsumerWidget {
   const QiratScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final primary = Theme.of(context).colorScheme.primary;
+    final current = ref.watch(currentKitabProvider);
+    final previous = ref.watch(previousKitabsProvider);
+    final announcements = ref.watch(latestAnnouncementsProvider);
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -27,35 +35,65 @@ class QiratScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 13),
-            _CurrentKitabCard(
-              onOpenPdf: () => context.go(AppRoutes.reader),
-              onListen: () => context.go(AppRoutes.audio),
+            AsyncView(
+              value: current,
+              onRetry: () => ref.invalidate(currentKitabProvider),
+              builder: (kitab) => kitab == null
+                  ? const _EmptyCard(message: 'No current kitab is published.')
+                  : _CurrentKitabCard(kitab: kitab),
             ),
             const SizedBox(height: 11),
             const _SectionHeading('Previous kitabs'),
             const SizedBox(height: 6),
-            _PreviousKitabCard(onTap: () => context.go(AppRoutes.reader)),
+            AsyncView(
+              value: previous,
+              onRetry: () => ref.invalidate(previousKitabsProvider),
+              builder: (kitabs) => kitabs.isEmpty
+                  ? const _EmptyCard(message: 'No previous kitabs yet.')
+                  : Column(
+                      children: [
+                        for (final kitab in kitabs)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: _PreviousKitabCard(kitab: kitab),
+                          ),
+                      ],
+                    ),
+            ),
             const SizedBox(height: 11),
             const _SectionHeading('Qirat announcements'),
             const SizedBox(height: 6),
-            const Text(
-              'Lesson 03 PDF and audio are now available.',
-              style: TextStyle(
-                color: AppColors.ink,
-                fontSize: AppTypography.body,
-                height: 1.4,
-                fontWeight: FontWeight.w400,
-              ),
-            ),
-            const SizedBox(height: 5),
-            const Text(
-              'Tuesday room changed to B-204. Time unchanged.',
-              style: TextStyle(
-                color: AppColors.ink,
-                fontSize: AppTypography.body,
-                height: 1.4,
-                fontWeight: FontWeight.w400,
-              ),
+            AsyncView(
+              value: announcements,
+              onRetry: () => ref.invalidate(latestAnnouncementsProvider),
+              builder: (items) => items.isEmpty
+                  ? const Text(
+                      'No announcements yet.',
+                      style: TextStyle(
+                        color: AppColors.mutedInk,
+                        fontSize: AppTypography.body,
+                      ),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final announcement in items.take(3))
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 5),
+                            child: Text(
+                              '${announcement.title}: ${announcement.body}',
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.ink,
+                                fontSize: AppTypography.body,
+                                height: 1.4,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
             ),
             const SizedBox(height: 9),
             _ScheduleButton(onTap: () => context.go(AppRoutes.schedule)),
@@ -66,15 +104,42 @@ class QiratScreen extends StatelessWidget {
   }
 }
 
-class _CurrentKitabCard extends StatelessWidget {
-  const _CurrentKitabCard({required this.onOpenPdf, required this.onListen});
+class _EmptyCard extends StatelessWidget {
+  const _EmptyCard({required this.message});
 
-  final VoidCallback onOpenPdf;
-  final VoidCallback onListen;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F8F9),
+        border: Border.all(color: AppColors.line),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Text(
+        message,
+        style: const TextStyle(
+          color: AppColors.mutedInk,
+          fontSize: AppTypography.supporting,
+        ),
+      ),
+    );
+  }
+}
+
+class _CurrentKitabCard extends StatelessWidget {
+  const _CurrentKitabCard({required this.kitab});
+
+  final Kitab kitab;
 
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
+    final pdf = kitab.pdf;
+    final audioCount = kitab.audioFiles.length;
 
     return Container(
       width: double.infinity,
@@ -93,7 +158,8 @@ class _CurrentKitabCard extends StatelessWidget {
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
-                  'CURRENT KITAB · 3 AUDIO LESSONS · PDF, 2.4 MB',
+                  'CURRENT KITAB · $audioCount AUDIO LESSONS'
+                  '${pdf == null ? '' : ' · PDF'}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -107,18 +173,20 @@ class _CurrentKitabCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Tuhfat al-Atfal',
-            style: TextStyle(
+          Text(
+            kitab.title,
+            style: const TextStyle(
               color: AppColors.ink,
               fontSize: AppTypography.cardTitle,
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'An introductory tajvid text...',
-            style: TextStyle(
+          Text(
+            kitab.description ?? 'Qirat program material',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
               color: AppColors.mutedInk,
               fontSize: AppTypography.supporting,
               fontWeight: FontWeight.w400,
@@ -130,7 +198,7 @@ class _CurrentKitabCard extends StatelessWidget {
               Expanded(
                 child: _MaterialActionButton(
                   label: 'Open PDF',
-                  onPressed: onOpenPdf,
+                  onPressed: () => context.go(AppRoutes.readerFor(kitab.id)),
                   filled: true,
                 ),
               ),
@@ -138,7 +206,9 @@ class _CurrentKitabCard extends StatelessWidget {
               Expanded(
                 child: _MaterialActionButton(
                   label: 'Listen to Audio',
-                  onPressed: onListen,
+                  onPressed: () => context.go(
+                    AppRoutes.audioFor(kitabId: kitab.id),
+                  ),
                   filled: false,
                 ),
               ),
@@ -151,9 +221,9 @@ class _CurrentKitabCard extends StatelessWidget {
 }
 
 class _PreviousKitabCard extends StatelessWidget {
-  const _PreviousKitabCard({required this.onTap});
+  const _PreviousKitabCard({required this.kitab});
 
-  final VoidCallback onTap;
+  final Kitab kitab;
 
   @override
   Widget build(BuildContext context) {
@@ -163,7 +233,7 @@ class _PreviousKitabCard extends StatelessWidget {
       color: const Color(0xFFF7F8F9),
       borderRadius: BorderRadius.circular(9),
       child: InkWell(
-        onTap: onTap,
+        onTap: () => context.go(AppRoutes.readerFor(kitab.id)),
         borderRadius: BorderRadius.circular(9),
         child: Container(
           width: double.infinity,
@@ -184,9 +254,9 @@ class _PreviousKitabCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
-                'Al-Qa’idah an-Nuraniyyah',
-                style: TextStyle(
+              Text(
+                kitab.title,
+                style: const TextStyle(
                   color: AppColors.ink,
                   fontSize: AppTypography.cardTitle,
                   fontWeight: FontWeight.w700,
@@ -231,7 +301,7 @@ class _ScheduleButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(5),
           ),
           child: const Text(
-            'View weekly schedule · Tue, 20 Oct · 08:00 →',
+            'View weekly schedule →',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: AppColors.green,
