@@ -135,6 +135,37 @@ router.get('/past', async (req, res, next) => {
   }
 });
 
+router.get('/admin/all', requireAdmin, async (req, res, next) => {
+  try {
+    const page = Math.max(Number(req.query.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 100);
+    const status = String(req.query.status || '').trim().toUpperCase();
+    const where = {};
+
+    if (['DRAFT', 'PUBLISHED', 'ARCHIVED'].includes(status)) {
+      where.publicationStatus = status;
+    }
+
+    const [events, total] = await Promise.all([
+      prisma.event.findMany({
+        where,
+        orderBy: [{ startsAt: 'asc' }, { updatedAt: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.event.count({ where }),
+    ]);
+
+    return res.json({
+      success: true,
+      data: events.map(serializeEvent),
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 router.get('/:id', async (req, res, next) => {
   try {
     const event = await prisma.event.findFirst({
