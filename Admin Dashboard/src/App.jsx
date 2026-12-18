@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import './Dashboard.css'
+import { apiRequest, formatDate, formatDateTime } from './api'
 
 function EyeIcon({ hidden }) {
   return (
@@ -20,7 +21,7 @@ function BrandMark() {
   )
 }
 
-function PasswordField({ id, label, placeholder, compact }) {
+function PasswordField({ id, label, placeholder, compact, value, onChange }) {
   const [visible, setVisible] = useState(false)
 
   return (
@@ -32,6 +33,8 @@ function PasswordField({ id, label, placeholder, compact }) {
           type={visible ? 'text' : 'password'}
           placeholder={placeholder}
           className={compact ? 'compact-input' : ''}
+          value={value}
+          onChange={onChange}
         />
         <button
           type="button"
@@ -46,70 +49,50 @@ function PasswordField({ id, label, placeholder, compact }) {
   )
 }
 
-function AuthCard({ mode, onModeChange }) {
-  const isRegister = mode === 'register'
+function AuthCard({ error, loading, onLogin }) {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
 
   return (
     <div className="card-shell">
       <main className="auth-card">
         <BrandMark />
-        <h1>{isRegister ? 'Create Admin Account' : 'Admin Portal Sign In'}</h1>
-        <p className="subtitle">
-          {isRegister
-            ? 'Register a new administrator profile to manage system content.'
-            : 'Enter your admin email and credentials to manage campus portals.'}
-        </p>
+        <h1>Admin Portal Sign In</h1>
+        <p className="subtitle">Enter your admin email and credentials to manage campus portals.</p>
 
-        <form onSubmit={(event) => event.preventDefault()}>
-          {isRegister && (
-            <label className="field" htmlFor="full-name">
-              <span className="field-label">Full Name</span>
-              <input id="full-name" type="text" placeholder="Enter your name" />
-            </label>
-          )}
-
+        <form onSubmit={(event) => {
+          event.preventDefault()
+          onLogin({ email, password })
+        }}>
           <label className="field" htmlFor="email">
-            <span className="field-label">{isRegister ? 'Admin Email' : 'Email address'}</span>
+            <span className="field-label">Email address</span>
             <input
               id="email"
               type="email"
-              placeholder={isRegister ? 'admin@medersa.edu' : 'admin@medersa.edu'}
-              defaultValue={isRegister ? '' : ''}
+              placeholder="admin@medersa.edu"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
             />
           </label>
 
-          {isRegister ? (
-            <>
-              <PasswordField id="create-password" label="Create Password" placeholder="8+ characters" compact />
-              <p className="password-tip">Use at least 8 characters, including a number.</p>
-              <PasswordField id="confirm-password" label="Confirm Password" placeholder="••••••••••" compact />
-            </>
-          ) : (
-            <>
-              <PasswordField id="password" label="Password" placeholder="••••••••" />
-              <a className="forgot-link" href="#forgot-password">Forgot password?</a>
-            </>
-          )}
+          <PasswordField
+            id="password"
+            label="Password"
+            placeholder="••••••••"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
 
-          <button
-            className="primary-button"
-            type="submit"
-            onClick={() => {
-              if (!isRegister) onModeChange('/dashboard')
-            }}
-          >
-            {isRegister ? 'Complete Registration' : 'Sign in to Dashboard'}
+          {error && <p className="auth-error" role="alert">{error}</p>}
+          <button className="primary-button" type="submit" disabled={loading}>
+            {loading ? 'Signing in…' : 'Sign in to Dashboard'}
           </button>
         </form>
 
         <p className="account-link">
-          {isRegister ? 'Already have an account?' : 'Don’t have an admin account?'}{' '}
-          <button
-            type="button"
-            onClick={() => onModeChange(isRegister ? '/login' : '/register')}
-          >
-            {isRegister ? 'Sign In' : 'Sign Up'}
-          </button>
+          Administrator accounts are provisioned by the system owner.
         </p>
       </main>
 
@@ -157,7 +140,7 @@ function Icon({ name, size = 18 }) {
   )
 }
 
-function Sidebar({ activePath, onNavigate }) {
+function Sidebar({ activePath, onNavigate, onLogout }) {
   const items = [
     ['grid', 'Overview Dashboard', '/dashboard'],
     ['megaphone', 'Announce Manager', '/announcements'],
@@ -197,7 +180,7 @@ function Sidebar({ activePath, onNavigate }) {
         <button type="button">Open help center <Icon name="chevron" size={13} /></button>
       </div>
 
-      <button className="logout-button" type="button" onClick={() => onNavigate('/login')}>
+      <button className="logout-button" type="button" onClick={onLogout}>
         <Icon name="logout" size={16} />
         <span>Log Out</span>
       </button>
@@ -207,7 +190,7 @@ function Sidebar({ activePath, onNavigate }) {
   )
 }
 
-function DashboardHeader({ section }) {
+function DashboardHeader({ section, admin }) {
   return (
     <header className="dashboard-header">
       <div className="breadcrumb">Home <span>/</span> {section}</div>
@@ -219,7 +202,7 @@ function DashboardHeader({ section }) {
         </label>
         <button className="profile-button" type="button">
           <span className="profile-avatar">AU</span>
-          <span>Admin User (ST-001)</span>
+          <span>{admin?.name || 'Administrator'}</span>
           <span className="profile-caret">⌄</span>
         </button>
       </div>
@@ -227,36 +210,76 @@ function DashboardHeader({ section }) {
   )
 }
 
-function Dashboard({ onNavigate }) {
-  const stats = [
-    ['clock', 'Total Active Kitabs', '3', 'Kitabs online', 'PDF & Audio synced'],
-    ['megaphone', 'Published Announcements', '5', 'Active announcements', 'Last posted 19 Oct'],
-    ['calendar', 'Upcoming Events', '4', 'Events scheduled', 'This week (19-25 Oct)'],
-  ]
+function Dashboard({ onNavigate, onLogout, admin }) {
+  const [overview, setOverview] = useState({ kitabs: [], announcements: [], events: [] })
+  const [error, setError] = useState('')
 
-  const activities = [
-    ['Announcement published', 'Admin User · ST-001', 'Announcements', '19 Oct 2026, 09:42'],
-    ['Audio tracks uploaded', 'Admin User · ST-001', 'Kitabs & Media', '19 Oct 2026, 09:18'],
-    ['Event created', 'Admin User · ST-001', 'Events Manager', '19 Oct 2026, 08:55'],
-    ['Kitab updated', 'Admin User · ST-001', 'Kitabs & Media', '18 Oct 2026, 16:30'],
-    ['Announcement archived', 'Admin User · ST-001', 'Announcements', '18 Oct 2026, 14:17'],
+  useEffect(() => {
+    let active = true
+    Promise.all([
+      apiRequest('/kitabs/admin/all?limit=100'),
+      apiRequest('/admin/announcements?limit=100'),
+      apiRequest('/events/admin/all?limit=100'),
+    ]).then(([kitabs, announcements, events]) => {
+      if (!active) return
+      setOverview({
+        kitabs: kitabs.data || [],
+        announcements: announcements.data || [],
+        events: events.data || [],
+      })
+      setError('')
+    }).catch((requestError) => {
+      if (active) setError(requestError.message)
+    })
+    return () => { active = false }
+  }, [])
+
+  const publishedKitabs = overview.kitabs.filter((item) => item.publicationStatus === 'PUBLISHED')
+  const publishedAnnouncements = overview.announcements.filter((item) => item.publicationStatus === 'PUBLISHED')
+  const upcomingEvents = overview.events.filter((item) =>
+    item.publicationStatus === 'PUBLISHED' && new Date(item.startsAt) >= new Date())
+  const stats = [
+    ['clock', 'Published Kitabs', String(publishedKitabs.length), 'Kitabs online', 'PDF & audio materials'],
+    ['megaphone', 'Published Announcements', String(publishedAnnouncements.length), 'Active announcements', 'From the API'],
+    ['calendar', 'Upcoming Events', String(upcomingEvents.length), 'Events scheduled', 'Published events'],
   ]
+  const activities = [
+    ...overview.announcements.map((item) => ({
+      action: item.title,
+      section: 'Announcements',
+      status: item.publicationStatus,
+      date: item.updatedAt,
+    })),
+    ...overview.kitabs.map((item) => ({
+      action: item.title,
+      section: 'Kitabs & Media',
+      status: item.publicationStatus,
+      date: item.updatedAt,
+    })),
+    ...overview.events.map((item) => ({
+      action: item.title,
+      section: 'Events Manager',
+      status: item.publicationStatus,
+      date: item.updatedAt,
+    })),
+  ].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5)
 
   return (
     <main className="dashboard-shell">
-      <Sidebar activePath="/dashboard" onNavigate={onNavigate} />
+      <Sidebar activePath="/dashboard" onNavigate={onNavigate} onLogout={onLogout} />
       <section className="dashboard-content">
-        <DashboardHeader section="Dashboard Overview" />
+        <DashboardHeader section="Dashboard Overview" admin={admin} />
 
         <div className="dashboard-main">
           <div className="welcome-row">
             <div>
-              <h1>Assalamu alaikum, Admin</h1>
+              <h1>Assalamu alaikum, {admin?.name || 'Admin'}</h1>
               <p>Manage announcements, digital kitabs, audio tracks, and campus events.</p>
             </div>
-            <div className="date-chip"><Icon name="calendar" size={15} /> Monday, 19 Oct 2026</div>
+            <div className="date-chip"><Icon name="calendar" size={15} /> {formatDate(new Date())}</div>
           </div>
 
+          {error && <p className="api-feedback error" role="alert">{error}</p>}
           <div className="stat-grid">
             {stats.map(([icon, label, value, line, note]) => (
               <article className="stat-card" key={label}>
@@ -268,33 +291,34 @@ function Dashboard({ onNavigate }) {
           </div>
 
           <div className="quick-actions">
-            <button type="button"><span className="action-plus"><Icon name="plus" size={16} /></span><span>Post Announcement</span><Icon name="arrowUpRight" size={15} /></button>
-            <button type="button"><span className="action-plus"><Icon name="plus" size={16} /></span><span>Upload New Kitab</span><Icon name="arrowUpRight" size={15} /></button>
-            <button type="button"><span className="action-plus"><Icon name="plus" size={16} /></span><span>Create Event</span><Icon name="arrowUpRight" size={15} /></button>
+            <button type="button" onClick={() => onNavigate('/announcements')}><span className="action-plus"><Icon name="plus" size={16} /></span><span>Post Announcement</span><Icon name="arrowUpRight" size={15} /></button>
+            <button type="button" onClick={() => onNavigate('/kitabs')}><span className="action-plus"><Icon name="plus" size={16} /></span><span>Upload New Kitab</span><Icon name="arrowUpRight" size={15} /></button>
+            <button type="button" onClick={() => onNavigate('/events')}><span className="action-plus"><Icon name="plus" size={16} /></span><span>Create Event</span><Icon name="arrowUpRight" size={15} /></button>
           </div>
 
           <section className="activity-card">
             <div className="activity-heading">
-              <h2>Recent System Activity</h2>
-              <button type="button">Latest changes across your portal</button>
+              <h2>Recently Updated Content</h2>
+              <button type="button">Latest records from the API</button>
             </div>
             <div className="table-wrap">
               <table>
                 <thead><tr><th>Action Type</th><th>Admin User</th><th>Target Module</th><th>Timestamp</th><th>Status</th></tr></thead>
                 <tbody>
-                  {activities.map(([action, user, module, time]) => (
-                    <tr key={action}><td>{action}</td><td>{user}</td><td>{module}</td><td>{time}</td><td><span className="status-pill">Success</span></td></tr>
+                  {activities.map((item) => (
+                    <tr key={`${item.section}-${item.action}`}><td>{item.action}</td><td>{admin?.name || admin?.email}</td><td>{item.section}</td><td>{formatDateTime(item.date)}</td><td><span className="status-pill">{item.status}</span></td></tr>
                   ))}
+                  {!activities.length && <tr><td colSpan="5">No content has been added yet.</td></tr>}
                 </tbody>
               </table>
             </div>
-            <div className="table-footer"><span>Showing 5 of 24 activities</span><div><button type="button" aria-label="Previous page">‹</button><strong>1</strong><button type="button" aria-label="Next page">›</button></div></div>
+            <div className="table-footer"><span>Showing {activities.length} of {overview.announcements.length + overview.kitabs.length + overview.events.length} records</span><div><button type="button" aria-label="Previous page">‹</button><strong>1</strong><button type="button" aria-label="Next page">›</button></div></div>
           </section>
         </div>
 
         <footer className="dashboard-footer">
-          <span><i><Icon name="circleCheck" size={12} /></i> All systems operational.</span>
-          <span>Last synced today at 09:45 · All times in campus local time</span>
+          <span><i><Icon name="circleCheck" size={12} /></i> Connected to the API.</span>
+          <span>Data refreshed when this page opened</span>
         </footer>
       </section>
     </main>
@@ -303,25 +327,76 @@ function Dashboard({ onNavigate }) {
 
 const audienceOptions = ['All Students', 'Qirat Program Only']
 
-const existingAnnouncements = [
-  ['Lesson 03 PDF and audio are now available', 'Qirat Program Only', '19 Oct 2026', 'Active'],
-  ['Tuesday class moved to Room B-204', 'Qirat Program Only', '19 Oct 2026', 'Active'],
-  ['Library study hours extended this week', 'All Students', '18 Oct 2026', 'Active'],
-  ['Register for the campus Muhadera', 'All Students', '17 Oct 2026', 'Active'],
-  ['Qirat practice circle: weekly schedule', 'Qirat Program Only', '16 Oct 2026', 'Active'],
-  ['Welcome week orientation materials', 'All Students', '12 Oct 2026', 'Archived'],
-]
-
-function AnnounceManager({ onNavigate }) {
+function AnnounceManager({ onNavigate, onLogout, admin }) {
   const [title, setTitle] = useState('')
   const [audience, setAudience] = useState(audienceOptions[0])
   const [body, setBody] = useState('')
+  const [announcements, setAnnouncements] = useState([])
+  const [editingId, setEditingId] = useState(null)
+  const [feedback, setFeedback] = useState({ error: '', success: '' })
+  const [busy, setBusy] = useState(false)
+
+  async function loadAnnouncements() {
+    const result = await apiRequest('/admin/announcements?page=1&limit=100')
+    setAnnouncements(result.data || [])
+  }
+
+  useEffect(() => {
+    Promise.resolve().then(loadAnnouncements).catch((error) => setFeedback({ error: error.message, success: '' }))
+  }, [])
+
+  function resetForm() {
+    setTitle('')
+    setAudience(audienceOptions[0])
+    setBody('')
+    setEditingId(null)
+  }
+
+  async function saveAnnouncement(publish) {
+    setBusy(true)
+    setFeedback({ error: '', success: '' })
+    try {
+      const payload = { title, body, category: audience }
+      const result = editingId
+        ? await apiRequest(`/announcements/${editingId}`, { method: 'PATCH', body: payload })
+        : await apiRequest('/announcements', { method: 'POST', body: payload })
+      if (publish && result.data.publicationStatus !== 'PUBLISHED') {
+        await apiRequest(`/announcements/${result.data.id}/publish`, { method: 'POST' })
+      }
+      resetForm()
+      await loadAnnouncements()
+      setFeedback({ error: '', success: publish ? 'Announcement published.' : 'Draft saved.' })
+    } catch (error) {
+      setFeedback({ error: error.message, success: '' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function archiveAnnouncement(id) {
+    if (!window.confirm('Archive this announcement?')) return
+    try {
+      await apiRequest(`/announcements/${id}`, { method: 'DELETE' })
+      await loadAnnouncements()
+      setFeedback({ error: '', success: 'Announcement archived.' })
+    } catch (error) {
+      setFeedback({ error: error.message, success: '' })
+    }
+  }
+
+  function editAnnouncement(item) {
+    setEditingId(item.id)
+    setTitle(item.title)
+    setAudience(item.category)
+    setBody(item.body)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   return (
     <main className="dashboard-shell">
-      <Sidebar activePath="/announcements" onNavigate={onNavigate} />
+      <Sidebar activePath="/announcements" onNavigate={onNavigate} onLogout={onLogout} />
       <section className="dashboard-content">
-        <DashboardHeader section="Announce Manager" />
+        <DashboardHeader section="Announce Manager" admin={admin} />
 
         <div className="dashboard-main announce-main">
           <div className="announce-heading">
@@ -329,11 +404,13 @@ function AnnounceManager({ onNavigate }) {
               <h1>Qirat Announcements</h1>
               <p>Keep students informed with timely program updates.</p>
             </div>
-            <button className="announce-create" type="button">
+            <button className="announce-create" type="button" onClick={resetForm}>
               <Icon name="plus" size={15} /> Create New Announcement
             </button>
           </div>
 
+          {feedback.error && <p className="api-feedback error" role="alert">{feedback.error}</p>}
+          {feedback.success && <p className="api-feedback success" role="status">{feedback.success}</p>}
           <section className="announce-card">
             <div className="announce-form-grid">
               <label className="announce-field">
@@ -348,10 +425,10 @@ function AnnounceManager({ onNavigate }) {
                 <span>Target Audience</span>
                 <select value={audience} onChange={(event) => setAudience(event.target.value)}>
                   {audienceOptions.map((option) => (
-                    <option key={option}>{option}</option>
+                    <option key={option} value={option}>{option}</option>
                   ))}
                 </select>
-                <small>Audience options: All Students · Qirat Program Only</small>
+                <small>This value is stored as the announcement category.</small>
               </label>
             </div>
 
@@ -376,8 +453,12 @@ function AnnounceManager({ onNavigate }) {
             </label>
 
             <div className="announce-actions">
-              <button className="announce-publish" type="button">Publish Announcement</button>
-              <button className="announce-draft" type="button">Save as Draft</button>
+              <button className="announce-publish" type="button" disabled={busy} onClick={() => saveAnnouncement(true)}>
+                {busy ? 'Saving…' : 'Publish Announcement'}
+              </button>
+              <button className="announce-draft" type="button" disabled={busy} onClick={() => saveAnnouncement(false)}>
+                Save as Draft
+              </button>
               <span className="announce-note">Visible to your selected audience after publishing</span>
             </div>
           </section>
@@ -385,7 +466,7 @@ function AnnounceManager({ onNavigate }) {
           <section className="announce-list-card">
             <div className="announce-list-heading">
               <h2>Existing Announcements</h2>
-              <span>5 active · 1 archived</span>
+              <span>{announcements.filter((item) => item.publicationStatus === 'PUBLISHED').length} published · {announcements.filter((item) => item.publicationStatus === 'DRAFT').length} drafts</span>
             </div>
             <div className="table-wrap">
               <table>
@@ -399,27 +480,29 @@ function AnnounceManager({ onNavigate }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {existingAnnouncements.map(([announcementTitle, target, date, status]) => (
-                    <tr key={`${announcementTitle}-${date}`}>
-                      <td>{announcementTitle}</td>
-                      <td>{target}</td>
-                      <td>{date}</td>
+                  {announcements.map((item) => (
+                    <tr key={item.id}>
+                      <td>{item.title}</td>
+                      <td>{item.category}</td>
+                      <td>{formatDate(item.publishedAt || item.updatedAt)}</td>
                       <td>
-                        <span className={`status-pill ${status.toLowerCase()}`}>{status}</span>
+                        <span className={`status-pill ${item.publicationStatus.toLowerCase()}`}>{item.publicationStatus}</span>
                       </td>
                       <td>
                         <div className="row-actions">
-                          <button type="button" aria-label={`Edit ${announcementTitle}`}><Icon name="edit" size={13} /></button>
-                          <button type="button" className="danger" aria-label={`Delete ${announcementTitle}`}><Icon name="trash" size={13} /></button>
+                          {item.publicationStatus !== 'ARCHIVED' && <button type="button" aria-label={`Edit ${item.title}`} onClick={() => editAnnouncement(item)}><Icon name="edit" size={13} /></button>}
+                          {item.publicationStatus === 'DRAFT' && <button type="button" disabled={busy} onClick={() => apiRequest(`/announcements/${item.id}/publish`, { method: 'POST' }).then(loadAnnouncements).catch((error) => setFeedback({ error: error.message, success: '' }))}>Publish</button>}
+                          {item.publicationStatus !== 'ARCHIVED' && <button type="button" className="danger" aria-label={`Archive ${item.title}`} onClick={() => archiveAnnouncement(item.id)}><Icon name="trash" size={13} /></button>}
                         </div>
                       </td>
                     </tr>
                   ))}
+                  {!announcements.length && <tr><td colSpan="5">No announcements found.</td></tr>}
                 </tbody>
               </table>
             </div>
             <div className="announce-table-footer">
-              <span>Showing all 6 announcements</span>
+              <span>Showing {announcements.length} announcements</span>
               <div>
                 <button type="button" aria-label="Previous page">‹</button>
                 <strong>1</strong>
@@ -433,47 +516,99 @@ function AnnounceManager({ onNavigate }) {
   )
 }
 
-const initialLessons = [
-  { title: 'Lesson 01', file: 'tuhfat_lesson_01.mp3', duration: '18:42', size: '17.1 MB' },
-  { title: 'Lesson 02', file: 'tuhfat_lesson_02.mp3', duration: '24:15', size: '22.2 MB' },
-  { title: 'Lesson 03', file: 'tuhfat_lesson_03.mp3', duration: '21:08', size: '19.3 MB' },
-]
+function KitabsMedia({ onNavigate, onLogout, admin }) {
+  const [kitabName, setKitabName] = useState('')
+  const [description, setDescription] = useState('')
+  const [pdfFile, setPdfFile] = useState(null)
+  const [lessons, setLessons] = useState([{ title: 'Lesson 01', file: null }])
+  const [kitabs, setKitabs] = useState([])
+  const [feedback, setFeedback] = useState({ error: '', success: '' })
+  const [busy, setBusy] = useState(false)
 
-const currentKitabs = [
-  ['Tuhfat al-Atfal', '32 pages', '3 MP3 tracks', '4.8 MB'],
-  ['Al-Jazariyyah', '48 pages', '8 MP3 tracks', '6.2 MB'],
-  ['Qaida Noorania', '64 pages', '12 MP3 tracks', '8.4 MB'],
-]
+  async function loadKitabs() {
+    const result = await apiRequest('/kitabs/admin/all?page=1&limit=100')
+    setKitabs(result.data || [])
+  }
 
-function KitabsMedia({ onNavigate }) {
-  const [kitabName, setKitabName] = useState('Tuhfat al-Atfal')
-  const [description, setDescription] = useState('An introductory tajwid text covering the foundations of correct Qur’an recitation.')
-  const [pdfName, setPdfName] = useState('tuhfat_al_atfal.pdf')
-  const [lessons, setLessons] = useState(initialLessons)
+  useEffect(() => {
+    Promise.resolve().then(loadKitabs).catch((error) => setFeedback({ error: error.message, success: '' }))
+  }, [])
 
   function addLesson() {
     const number = String(lessons.length + 1).padStart(2, '0')
-    setLessons((list) => [...list, { title: `Lesson ${number}`, file: '', duration: '--:--', size: 'No file' }])
-  }
-
-  function removeLesson(index) {
-    setLessons((list) => list.filter((_, position) => position !== index))
+    setLessons((list) => [...list, { title: `Lesson ${number}`, file: null }])
   }
 
   function chooseLessonFile(index, file) {
-    if (!file) return
-    setLessons((list) => list.map((lesson, position) => (
-      position === index
-        ? { ...lesson, file: file.name, size: `${(file.size / (1024 * 1024)).toFixed(1)} MB` }
-        : lesson
+    if (file) setLessons((list) => list.map((lesson, position) => (
+      position === index ? { ...lesson, file } : lesson
     )))
+  }
+
+  async function uploadFile(kitabId, role, file, trackNumber, publish) {
+    const formData = new FormData()
+    formData.append('file', file)
+    if (publish) formData.append('publicationStatus', 'PUBLISHED')
+    if (trackNumber) formData.append('trackNumber', String(trackNumber))
+    await apiRequest(`/material-files/${kitabId}/${role}`, { method: 'POST', body: formData })
+  }
+
+  async function createKitab(publish) {
+    if (!kitabName.trim()) {
+      setFeedback({ error: 'Kitab name is required.', success: '' })
+      return
+    }
+    if (pdfFile && (pdfFile.type !== 'application/pdf' || pdfFile.size > 25 * 1024 * 1024)) {
+      setFeedback({ error: 'Choose a PDF no larger than 25 MB.', success: '' })
+      return
+    }
+    setBusy(true)
+    setFeedback({ error: '', success: '' })
+    try {
+      const created = await apiRequest('/kitabs', {
+        method: 'POST',
+        body: { title: kitabName.trim(), description: description.trim(), publicationStatus: 'DRAFT' },
+      })
+      if (pdfFile) await uploadFile(created.data.id, 'PDF', pdfFile, null, publish)
+      for (const [index, lesson] of lessons.entries()) {
+        if (lesson.file) await uploadFile(created.data.id, 'AUDIO', lesson.file, index + 1, publish)
+      }
+      if (publish) {
+        await apiRequest(`/kitabs/${created.data.id}`, {
+          method: 'PATCH',
+          body: { publicationStatus: 'PUBLISHED' },
+        })
+      }
+      setKitabName('')
+      setDescription('')
+      setPdfFile(null)
+      setLessons([{ title: 'Lesson 01', file: null }])
+      await loadKitabs()
+      setFeedback({ error: '', success: publish ? 'Kitab and selected files published.' : 'Kitab and selected files saved as drafts.' })
+    } catch (error) {
+      await loadKitabs().catch(() => {})
+      setFeedback({ error: error.message, success: '' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function archiveKitab(kitab) {
+    if (!window.confirm(`Archive “${kitab.title}”?`)) return
+    try {
+      await apiRequest(`/kitabs/${kitab.id}`, { method: 'DELETE' })
+      await loadKitabs()
+      setFeedback({ error: '', success: 'Kitab archived.' })
+    } catch (error) {
+      setFeedback({ error: error.message, success: '' })
+    }
   }
 
   return (
     <main className="dashboard-shell">
-      <Sidebar activePath="/kitabs" onNavigate={onNavigate} />
+      <Sidebar activePath="/kitabs" onNavigate={onNavigate} onLogout={onLogout} />
       <section className="dashboard-content">
-        <DashboardHeader section="Kitabs & Media" />
+        <DashboardHeader section="Kitabs & Media" admin={admin} />
 
         <div className="dashboard-main kitabs-main">
           <div className="announce-heading">
@@ -481,11 +616,10 @@ function KitabsMedia({ onNavigate }) {
               <h1>Kitab Repository & Media Management</h1>
               <p>Organize digital texts and their companion lesson recordings.</p>
             </div>
-            <button className="announce-create" type="button">
-              <Icon name="plus" size={15} /> Upload New Kitab
-            </button>
           </div>
 
+          {feedback.error && <p className="api-feedback error" role="alert">{feedback.error}</p>}
+          {feedback.success && <p className="api-feedback success" role="status">{feedback.success}</p>}
           <section className="announce-card kitab-form-card">
             <div className="kitab-form-grid">
               <div className="kitab-form-left">
@@ -501,31 +635,32 @@ function KitabsMedia({ onNavigate }) {
                 <div className="pdf-dropzone">
                   <span className="pdf-icon"><Icon name="file" size={18} /></span>
                   <div className="pdf-info">
-                    <strong>Upload Kitab PDF (Max 50MB)</strong>
-                    <p>Drag and drop a PDF, or choose a file</p>
-                    {pdfName && (
-                      <small><Icon name="check" size={11} /> {pdfName} · 4.8 MB · PDF ready</small>
-                    )}
+                    <strong>Upload Kitab PDF (Max 25 MB)</strong>
+                    <p>Choose an optional PDF to upload with this kitab</p>
+                    {pdfFile && <small><Icon name="check" size={11} /> {pdfFile.name} · {(pdfFile.size / (1024 * 1024)).toFixed(1)} MB</small>}
                   </div>
                   <label className="choose-button">
                     Choose PDF
-                    <input
-                      type="file"
-                      accept="application/pdf"
-                      onChange={(event) => setPdfName(event.target.files[0]?.name || pdfName)}
-                    />
+                    <input type="file" accept="application/pdf" onChange={(event) => setPdfFile(event.target.files[0] || null)} />
                   </label>
                 </div>
 
-                <button className="announce-publish kitab-save" type="button">Save and Publish Kitab</button>
+                <div className="announce-actions">
+                  <button className="announce-draft kitab-save" type="button" disabled={busy} onClick={() => createKitab(false)}>
+                    Save Draft
+                  </button>
+                  <button className="announce-publish kitab-save" type="button" disabled={busy} onClick={() => createKitab(true)}>
+                    {busy ? 'Saving…' : 'Save and Publish Kitab'}
+                  </button>
+                </div>
               </div>
 
               <div className="kitab-form-right">
                 <div className="tracks-heading">
                   <strong>Lesson audio tracks</strong>
-                  <span>{lessons.length} files attached</span>
+                  <span>{lessons.filter((lesson) => lesson.file).length} files selected</span>
                 </div>
-                <p className="tracks-note">Attach an MP3 to each lesson. Files are played in lesson order.</p>
+                <p className="tracks-note">Attach audio tracks; the order determines track numbers.</p>
 
                 <div className="lesson-list">
                   {lessons.map((lesson, index) => (
@@ -533,28 +668,16 @@ function KitabsMedia({ onNavigate }) {
                       <span className="lesson-icon"><Icon name="music" size={14} /></span>
                       <div className="lesson-info">
                         <strong>{lesson.title}</strong>
-                        <span>{lesson.file || 'No file selected'}</span>
+                        <span>{lesson.file?.name || 'No file selected'}</span>
                       </div>
                       <div className="lesson-meta">
-                        <span>{lesson.duration}</span>
-                        <span>{lesson.size}</span>
+                        <span>{lesson.file ? `${(lesson.file.size / (1024 * 1024)).toFixed(1)} MB` : '—'}</span>
                       </div>
                       <label className="lesson-choose">
-                        Choose MP3
-                        <input
-                          type="file"
-                          accept="audio/*"
-                          onChange={(event) => chooseLessonFile(index, event.target.files[0])}
-                        />
+                        Choose audio
+                        <input type="file" accept="audio/*" onChange={(event) => chooseLessonFile(index, event.target.files[0])} />
                       </label>
-                      <button
-                        className="lesson-remove"
-                        type="button"
-                        aria-label={`Remove ${lesson.title}`}
-                        onClick={() => removeLesson(index)}
-                      >
-                        <Icon name="x" size={12} />
-                      </button>
+                      {lessons.length > 1 && <button className="lesson-remove" type="button" aria-label={`Remove ${lesson.title}`} onClick={() => setLessons((list) => list.filter((_, position) => position !== index))}><Icon name="x" size={12} /></button>}
                     </div>
                   ))}
                 </div>
@@ -562,54 +685,38 @@ function KitabsMedia({ onNavigate }) {
                 <button className="add-lesson" type="button" onClick={addLesson}>
                   <Icon name="plus" size={12} /> Add another lesson
                 </button>
-
-                <p className="tracks-footer">PDF and audio will be available to students together.</p>
               </div>
             </div>
           </section>
 
           <section className="announce-list-card">
             <div className="announce-list-heading">
-              <h2>Current Kitabs</h2>
-              <span>3 Kitabs online · PDF & Audio synced</span>
+              <h2>Kitabs</h2>
+              <span>{kitabs.length} records</span>
             </div>
             <div className="table-wrap">
               <table>
-                <thead>
-                  <tr>
-                    <th>Kitab Title</th>
-                    <th>Page Count</th>
-                    <th>Attached Audio Tracks</th>
-                    <th>File Size</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
+                <thead><tr><th>Kitab Title</th><th>Status</th><th>Files</th><th>Updated</th><th>Actions</th></tr></thead>
                 <tbody>
-                  {currentKitabs.map(([title, pages, tracks, size]) => (
-                    <tr key={title}>
-                      <td>{title}</td>
-                      <td>{pages}</td>
-                      <td>{tracks}</td>
-                      <td>{size}</td>
-                      <td>
-                        <div className="kitab-row-actions">
-                          <button className="manage-files" type="button">Manage Files</button>
-                          <button className="danger" type="button" aria-label={`Delete ${title}`}><Icon name="trash" size={13} /></button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                  {kitabs.map((kitab) => {
+                    const files = kitab.materialFiles || []
+                    const pdf = files.find((file) => file.fileRole === 'PDF')
+                    const audioCount = files.filter((file) => file.fileRole === 'AUDIO').length
+                    return (
+                      <tr key={kitab.id}>
+                        <td>{kitab.title}</td>
+                        <td><span className={`status-pill ${kitab.publicationStatus.toLowerCase()}`}>{kitab.publicationStatus}</span></td>
+                        <td>{pdf ? `${pdf.fileName} · ${(Number(pdf.fileSizeBytes) / (1024 * 1024)).toFixed(1)} MB` : 'No PDF'} · {audioCount} audio</td>
+                        <td>{formatDate(kitab.updatedAt)}</td>
+                        <td><div className="kitab-row-actions">{kitab.publicationStatus !== 'PUBLISHED' && kitab.publicationStatus !== 'ARCHIVED' && <button className="manage-files" type="button" onClick={() => apiRequest(`/kitabs/${kitab.id}`, { method: 'PATCH', body: { publicationStatus: 'PUBLISHED' } }).then(loadKitabs).catch((error) => setFeedback({ error: error.message, success: '' }))}>Publish</button>}{kitab.publicationStatus !== 'ARCHIVED' && <button className="danger" type="button" aria-label={`Archive ${kitab.title}`} onClick={() => archiveKitab(kitab)}><Icon name="trash" size={13} /></button>}</div></td>
+                      </tr>
+                    )
+                  })}
+                  {!kitabs.length && <tr><td colSpan="5">No kitabs found.</td></tr>}
                 </tbody>
               </table>
             </div>
-            <div className="announce-table-footer">
-              <span>Showing all 3 kitabs · File size refers to PDF</span>
-              <div>
-                <button type="button" aria-label="Previous page">‹</button>
-                <strong>1</strong>
-                <button type="button" aria-label="Next page">›</button>
-              </div>
-            </div>
+            <div className="announce-table-footer"><span>Showing {kitabs.length} kitabs</span></div>
           </section>
         </div>
       </section>
@@ -617,30 +724,82 @@ function KitabsMedia({ onNavigate }) {
   )
 }
 
-const eventTypes = ['Muhadera', 'Welcome Program', 'Farewell / Graduation', 'General Campus']
-
-const scheduledEvents = [
-  ['New Student Welcome Gathering', 'Welcome Program', '19 Oct · 10:00–11:30', 'Main Hall'],
-  ['Muhadera: Adab of Learning', 'Muhadera', '21 Oct · 16:00–17:30', 'Main Hall'],
-  ['Campus Service & Reflection', 'General Campus', '23 Oct · 14:00–15:00', 'Room B-204'],
-  ['Qirat Cohort Graduation', 'Farewell / Graduation', '25 Oct · 11:00–13:00', 'Mesjid Hall'],
+const eventTypes = [
+  ['MUHADERA', 'Muhadera'],
+  ['WELCOME', 'Welcome Program'],
+  ['FAREWELL', 'Farewell / Graduation'],
+  ['GENERAL', 'General Campus'],
 ]
 
-function EventsManager({ onNavigate }) {
-  const [eventTitle, setEventTitle] = useState('Muhadera: Adab of Learning')
-  const [eventType, setEventType] = useState(eventTypes[0])
-  const [startDate, setStartDate] = useState('2026-10-21')
+function localDateInput() {
+  const date = new Date()
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+function EventsManager({ onNavigate, onLogout, admin }) {
+  const [eventTitle, setEventTitle] = useState('')
+  const [eventType, setEventType] = useState('GENERAL')
+  const [startDate, setStartDate] = useState(localDateInput)
   const [startTime, setStartTime] = useState('16:00')
   const [endTime, setEndTime] = useState('17:30')
-  const [location, setLocation] = useState('Main Hall')
-  const [description, setDescription] = useState('A campus talk on etiquette, intention, and the adab of learning.')
-  const [organizer, setOrganizer] = useState('Campus Medresa Student Affairs')
+  const [location, setLocation] = useState('')
+  const [description, setDescription] = useState('')
+  const [events, setEvents] = useState([])
+  const [feedback, setFeedback] = useState({ error: '', success: '' })
+  const [busy, setBusy] = useState(false)
+
+  async function loadEvents() {
+    const result = await apiRequest('/events/admin/all?page=1&limit=100')
+    setEvents(result.data || [])
+  }
+
+  useEffect(() => {
+    Promise.resolve().then(loadEvents).catch((error) => setFeedback({ error: error.message, success: '' }))
+  }, [])
+
+  async function saveEvent(publish) {
+    if (!eventTitle.trim() || !description.trim() || !location.trim()) {
+      setFeedback({ error: 'Title, description, and location are required.', success: '' })
+      return
+    }
+    setBusy(true)
+    setFeedback({ error: '', success: '' })
+    try {
+      const startsAt = new Date(`${startDate}T${startTime}`).toISOString()
+      const endsAt = new Date(`${startDate}T${endTime}`).toISOString()
+      const created = await apiRequest('/events', {
+        method: 'POST',
+        body: { title: eventTitle.trim(), description: description.trim(), location: location.trim(), category: eventType, startsAt, endsAt },
+      })
+      if (publish) await apiRequest(`/events/${created.data.id}/publish`, { method: 'POST' })
+      setEventTitle('')
+      setDescription('')
+      setLocation('')
+      await loadEvents()
+      setFeedback({ error: '', success: publish ? 'Event published.' : 'Event saved as a draft.' })
+    } catch (error) {
+      setFeedback({ error: error.message, success: '' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function archiveEvent(event) {
+    if (!window.confirm(`Archive “${event.title}”?`)) return
+    try {
+      await apiRequest(`/events/${event.id}`, { method: 'DELETE' })
+      await loadEvents()
+      setFeedback({ error: '', success: 'Event archived.' })
+    } catch (error) {
+      setFeedback({ error: error.message, success: '' })
+    }
+  }
 
   return (
     <main className="dashboard-shell">
-      <Sidebar activePath="/events" onNavigate={onNavigate} />
+      <Sidebar activePath="/events" onNavigate={onNavigate} onLogout={onLogout} />
       <section className="dashboard-content">
-        <DashboardHeader section="Events Manager" />
+        <DashboardHeader section="Events Manager" admin={admin} />
 
         <div className="dashboard-main events-main">
           <div className="announce-heading">
@@ -648,11 +807,13 @@ function EventsManager({ onNavigate }) {
               <h1>Campus & Mesjid Events</h1>
               <p>Bring the community together. Plan and publish upcoming events.</p>
             </div>
-            <button className="announce-create" type="button">
+            <button className="announce-create" type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
               <Icon name="plus" size={15} /> Create New Event
             </button>
           </div>
 
+          {feedback.error && <p className="api-feedback error" role="alert">{feedback.error}</p>}
+          {feedback.success && <p className="api-feedback success" role="status">{feedback.success}</p>}
           <section className="announce-card event-form-card">
             <div className="event-grid event-grid-top">
               <label className="announce-field">
@@ -662,11 +823,11 @@ function EventsManager({ onNavigate }) {
               <label className="announce-field">
                 <span>Event Type</span>
                 <select value={eventType} onChange={(event) => setEventType(event.target.value)}>
-                  {eventTypes.map((type) => (
-                    <option key={type}>{type}</option>
+                  {eventTypes.map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
                   ))}
                 </select>
-                <small>Muhadera · Welcome Program · Farewell / Graduation · General Campus</small>
+                <small>Choose the event category.</small>
               </label>
             </div>
 
@@ -706,14 +867,11 @@ function EventsManager({ onNavigate }) {
                 <span>Event Description</span>
                 <input value={description} onChange={(event) => setDescription(event.target.value)} />
               </label>
-              <label className="announce-field">
-                <span>Organizer Information</span>
-                <input value={organizer} onChange={(event) => setOrganizer(event.target.value)} />
-              </label>
             </div>
 
             <div className="announce-actions">
-              <button className="announce-publish" type="button">Publish Event</button>
+              <button className="announce-draft" type="button" disabled={busy} onClick={() => saveEvent(false)}>Save Draft</button>
+              <button className="announce-publish" type="button" disabled={busy} onClick={() => saveEvent(true)}>{busy ? 'Saving…' : 'Publish Event'}</button>
               <span className="announce-note">Published events appear in the student campus calendar.</span>
             </div>
           </section>
@@ -721,7 +879,7 @@ function EventsManager({ onNavigate }) {
           <section className="announce-list-card">
             <div className="announce-list-heading">
               <h2>Scheduled Events</h2>
-              <span>4 events · 19–25 Oct 2026</span>
+              <span>{events.length} records</span>
             </div>
             <div className="table-wrap">
               <table>
@@ -736,26 +894,27 @@ function EventsManager({ onNavigate }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {scheduledEvents.map(([title, type, dateTime, place]) => (
-                    <tr key={title}>
-                      <td>{title}</td>
-                      <td>{type}</td>
-                      <td>{dateTime}</td>
-                      <td>{place}</td>
-                      <td><span className="status-pill">Scheduled</span></td>
+                  {events.map((event) => (
+                    <tr key={event.id}>
+                      <td>{event.title}</td>
+                      <td>{event.category}</td>
+                      <td>{formatDateTime(event.startsAt)} – {formatDateTime(event.endsAt)}</td>
+                      <td>{event.location}</td>
+                      <td><span className={`status-pill ${event.publicationStatus.toLowerCase()}`}>{event.publicationStatus}</span></td>
                       <td>
                         <div className="event-row-actions">
-                          <button type="button" aria-label={`Edit ${title}`}><Icon name="edit" size={13} /></button>
-                          <button type="button" className="danger" aria-label={`Cancel ${title}`}><Icon name="circleX" size={13} /></button>
+                          {event.publicationStatus === 'DRAFT' && <button type="button" onClick={() => apiRequest(`/events/${event.id}/publish`, { method: 'POST' }).then(loadEvents).catch((error) => setFeedback({ error: error.message, success: '' }))}>Publish</button>}
+                          {event.publicationStatus !== 'ARCHIVED' && <button type="button" className="danger" aria-label={`Archive ${event.title}`} onClick={() => archiveEvent(event)}><Icon name="circleX" size={13} /></button>}
                         </div>
                       </td>
                     </tr>
                   ))}
+                  {!events.length && <tr><td colSpan="6">No events found.</td></tr>}
                 </tbody>
               </table>
             </div>
             <div className="announce-table-footer">
-              <span>Showing all 4 scheduled events · Campus local time</span>
+              <span>Showing {events.length} events · Times shown in your browser’s local timezone</span>
               <div>
                 <button type="button" aria-label="Previous page">‹</button>
                 <strong>1</strong>
@@ -769,141 +928,69 @@ function EventsManager({ onNavigate }) {
   )
 }
 
-function ProfileSecurity({ onNavigate }) {
-  const [fullName, setFullName] = useState('Admin User')
-  const [email, setEmail] = useState('admin@medresa.edu')
-  const [photoUrl, setPhotoUrl] = useState('')
-  const [passwords, setPasswords] = useState({ current: '', next: '', confirm: '' })
-  const [visible, setVisible] = useState({ current: false, next: false, confirm: false })
-
-  function updatePassword(key, value) {
-    setPasswords((state) => ({ ...state, [key]: value }))
-  }
-
-  function toggleVisible(key) {
-    setVisible((state) => ({ ...state, [key]: !state[key] }))
-  }
-
-  function choosePhoto(file) {
-    if (!file) return
-    setPhotoUrl(URL.createObjectURL(file))
-  }
-
-  const initials = fullName
+function ProfileSecurity({ onNavigate, onLogout, admin }) {
+  const initials = (admin?.name || 'Admin')
     .split(' ')
     .map((part) => part[0])
     .join('')
     .slice(0, 2)
     .toUpperCase()
 
-  function renderPasswordInput(field, label, placeholder) {
-    return (
-      <label className="announce-field" key={field}>
-        <span>{label}</span>
-        <div className="input-wrap">
-          <input
-            type={visible[field] ? 'text' : 'password'}
-            value={passwords[field]}
-            onChange={(event) => updatePassword(field, event.target.value)}
-            placeholder={placeholder}
-          />
-          <button
-            type="button"
-            className="eye-button"
-            onClick={() => toggleVisible(field)}
-            aria-label={visible[field] ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
-          >
-            <EyeIcon hidden={!visible[field]} />
-          </button>
-        </div>
-      </label>
-    )
-  }
-
   return (
     <main className="dashboard-shell">
-      <Sidebar activePath="/profile" onNavigate={onNavigate} />
+      <Sidebar activePath="/profile" onNavigate={onNavigate} onLogout={onLogout} />
       <section className="dashboard-content">
-        <DashboardHeader section="Profile & Security" />
+        <DashboardHeader section="Profile & Security" admin={admin} />
 
         <div className="dashboard-main profile-main">
           <div className="announce-heading">
             <div>
-              <h1>Admin Profile & Security Settings</h1>
-              <p>Manage your administrator identity and keep your account secure.</p>
+              <h1>Administrator Account</h1>
+              <p>Account details returned by the authentication API.</p>
             </div>
           </div>
 
           <div className="profile-grid">
             <section className="profile-card">
               <h2>Profile Details</h2>
-              <p className="profile-card-subtitle">Your identity across the Campus Medresa portal.</p>
+              <p className="profile-card-subtitle">Your authenticated administrator identity.</p>
 
               <div className="profile-identity">
-                <div className="profile-avatar-large">
-                  {photoUrl ? <img src={photoUrl} alt="" className="profile-avatar-img" /> : initials}
-                </div>
-                <div>
-                  <label className="upload-photo">
-                    <Icon name="upload" size={12} /> Upload new photo
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png"
-                      onChange={(event) => choosePhoto(event.target.files[0])}
-                    />
-                  </label>
-                  <p className="upload-note">JPG or PNG · Maximum size 2 MB</p>
-                </div>
+                <div className="profile-avatar-large">{initials}</div>
               </div>
 
               <label className="announce-field">
                 <span>Full Name</span>
-                <input value={fullName} onChange={(event) => setFullName(event.target.value)} />
+                <input readOnly value={admin?.name || ''} />
               </label>
 
               <label className="announce-field">
                 <span>Email Address</span>
-                <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+                <input type="email" readOnly value={admin?.email || ''} />
               </label>
 
               <label className="announce-field">
                 <span>Role</span>
                 <div className="input-with-icon">
-                  <input readOnly value="Super Administrator — Read/Write Access" />
+                  <input readOnly value={admin?.role || 'ADMIN'} />
                   <Icon name="lock" size={14} />
                 </div>
               </label>
-              <p className="field-note">Your role is managed by the Campus Medresa system owner.</p>
-            </section>
-
-            <section className="profile-card">
-              <h2>Security & Password</h2>
-              <p className="profile-card-subtitle">Choose a strong password to protect portal access.</p>
-
-              {renderPasswordInput('current', 'Current password', '••••••••')}
-              {renderPasswordInput('next', 'New password', 'Enter new password')}
-              <p className="field-note">At least 8 characters with a number and a symbol.</p>
-              {renderPasswordInput('confirm', 'Confirm new password', 'Re-enter new password')}
-
-              <div className="security-info">
-                <Icon name="shield" size={16} />
-                <span>Leave password fields blank to keep your current password. You’ll be asked to sign in again after changing it.</span>
-              </div>
+              <p className="field-note">Profile editing and password changes are not currently exposed by the API.</p>
             </section>
           </div>
 
           <section className="profile-save-card">
             <div>
-              <strong>Keep your account up to date</strong>
-              <p>Changes apply to your administrator account only.</p>
+              <strong>Account status</strong>
+              <p>Authenticated session is active.</p>
             </div>
-            <button className="announce-publish" type="button">Save Profile Changes</button>
           </section>
 
           <div className="profile-status-row">
             <span className="status-pill">Account active</span>
-            <span>Administrator ID: ST-001</span>
-            <span>Last sign in: 19 Oct 2026, 08:30</span>
+            <span>Administrator ID: {admin?.id || '—'}</span>
+            <span>{admin?.email}</span>
           </div>
         </div>
       </section>
@@ -912,49 +999,110 @@ function ProfileSecurity({ onNavigate }) {
 }
 
 function App() {
-  const [path, setPath] = useState(window.location.pathname)
+  const [path, setPath] = useState(() => {
+    const storedPath = window.location.pathname
+    const hasToken = Boolean(localStorage.getItem('adminAccessToken'))
+    if (storedPath === '/' || (storedPath === '/login' && hasToken)) return hasToken ? '/dashboard' : '/login'
+    if (!hasToken) return '/login'
+    return storedPath
+  })
+  const [admin, setAdmin] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('adminUser') || 'null')
+    } catch {
+      return null
+    }
+  })
+  const [authError, setAuthError] = useState('')
+  const [authLoading, setAuthLoading] = useState(false)
 
   function navigate(nextPath) {
-    window.history.pushState({}, '', nextPath)
-    setPath(nextPath)
+    const safePath = nextPath !== '/login' && !localStorage.getItem('adminAccessToken')
+      ? '/login'
+      : nextPath
+    window.history.pushState({}, '', safePath)
+    setPath(safePath)
+  }
+
+  function logout() {
+    localStorage.removeItem('adminAccessToken')
+    localStorage.removeItem('adminUser')
+    setAdmin(null)
+    navigate('/login')
+  }
+
+  async function login(credentials) {
+    setAuthLoading(true)
+    setAuthError('')
+    try {
+      const result = await apiRequest('/admin/auth/login', {
+        auth: false,
+        method: 'POST',
+        body: credentials,
+      })
+      localStorage.setItem('adminAccessToken', result.data.accessToken)
+      localStorage.setItem('adminUser', JSON.stringify(result.data.admin))
+      setAdmin(result.data.admin)
+      navigate('/dashboard')
+    } catch (error) {
+      setAuthError(error.message)
+    } finally {
+      setAuthLoading(false)
+    }
   }
 
   useEffect(() => {
     function handlePopState() {
-      setPath(window.location.pathname)
+      const requestedPath = window.location.pathname
+      const safePath = requestedPath !== '/login' && !localStorage.getItem('adminAccessToken')
+        ? '/login'
+        : requestedPath
+      if (safePath !== requestedPath) window.history.replaceState({}, '', safePath)
+      setPath(safePath)
+    }
+
+    function handleSessionExpired() {
+      localStorage.removeItem('adminAccessToken')
+      localStorage.removeItem('adminUser')
+      setAdmin(null)
+      window.history.pushState({}, '', '/login')
+      setPath('/login')
+      setAuthError('Your session expired. Please sign in again.')
     }
 
     window.addEventListener('popstate', handlePopState)
-    return () => window.removeEventListener('popstate', handlePopState)
+    window.addEventListener('admin-session-expired', handleSessionExpired)
+    return () => {
+      window.removeEventListener('popstate', handlePopState)
+      window.removeEventListener('admin-session-expired', handleSessionExpired)
+    }
   }, [])
 
   if (path === '/dashboard') {
-    return <Dashboard onNavigate={navigate} />
+    return <Dashboard onNavigate={navigate} onLogout={logout} admin={admin} />
   }
 
   if (path === '/announcements') {
-    return <AnnounceManager onNavigate={navigate} />
+    return <AnnounceManager onNavigate={navigate} onLogout={logout} admin={admin} />
   }
 
   if (path === '/kitabs') {
-    return <KitabsMedia onNavigate={navigate} />
+    return <KitabsMedia onNavigate={navigate} onLogout={logout} admin={admin} />
   }
 
   if (path === '/events') {
-    return <EventsManager onNavigate={navigate} />
+    return <EventsManager onNavigate={navigate} onLogout={logout} admin={admin} />
   }
 
   if (path === '/profile') {
-    return <ProfileSecurity onNavigate={navigate} />
+    return <ProfileSecurity onNavigate={navigate} onLogout={logout} admin={admin} />
   }
-
-  const mode = path === '/register' ? 'register' : 'signin'
 
   return (
     <main className="page-shell">
-      <section className={`auth-stage ${mode}`}>
+      <section className="auth-stage">
         <div className="stage-panel">
-          <AuthCard mode={mode} onModeChange={navigate} />
+          <AuthCard error={authError} loading={authLoading} onLogin={login} />
         </div>
       </section>
     </main>
