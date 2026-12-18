@@ -1,9 +1,15 @@
 const express = require('express');
+const multer = require('multer');
 const prisma = require('../database/client');
 const requireAdmin = require('../middleware/requireAdmin');
 const { createSourceNotification } = require('../services/notificationService');
+const r2 = require('../services/r2Storage');
 
 const router = express.Router();
+const attachmentUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 25 * 1024 * 1024 },
+});
 
 function serializeAttachment(attachment) {
   return {
@@ -12,6 +18,7 @@ function serializeAttachment(attachment) {
     mimeType: attachment.mimeType,
     fileSizeBytes: Number(attachment.fileSizeBytes),
     storageKey: attachment.storageKey,
+    url: `/api/announcements/attachments/${attachment.id}`,
     createdAt: attachment.createdAt,
   };
 }
@@ -67,6 +74,28 @@ router.get('/latest', async (req, res, next) => {
       success: true,
       data: announcements.map(serializeAnnouncement),
     });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.get('/attachments/:attachmentId', async (req, res, next) => {
+  try {
+    const attachment = await prisma.announcementAttachment.findFirst({
+      where: { id: req.params.attachmentId },
+      include: { announcement: { select: { publicationStatus: true } } },
+    });
+
+    if (!attachment || attachment.announcement.publicationStatus !== 'PUBLISHED') {
+      return res.status(404).json({ success: false, message: 'Announcement attachment not found.' });
+    }
+
+    const result = await r2.getObject(attachment.storageKey);
+    res.setHeader('Content-Type', attachment.mimeType);
+    res.setHeader('Content-Length', result.body.length);
+    res.setHeader('Content-Disposition', `attachment; filename="${attachment.fileName.replace(/[^a-zA-Z0-9._ -]/g, '_')}"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    return res.send(result.body);
   } catch (error) {
     return next(error);
   }
@@ -187,6 +216,77 @@ router.post('/', requireAdmin, async (req, res, next) => {
     });
 
     return res.status(201).json({ success: true, data: serializeAnnouncement(announcement) });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post('/:id/attachments', requireAdmin, attachmentUpload.single('file'), async (req, res, next) => {
+  try {
+    const announcement = await prisma.announcement.findUnique({ where: { id: req.params.id } });
+    if (!announcement) {
+      return res.status(404).json({ success: false, message: 'Announcement not found.' });
+    }
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'file is required.' });
+    }
+    if (!r2.isConfigured()) {
+      return res.status(503).json({ success: false, message: 'Cloudflare R2 storage is not configured.' });
+    }
+
+    const fileName = String(req.file.originalname || 'file').slice(0, 255);
+    const key = r2.storageKey('announcements/attachments', announcement.id, fileName);
+    await r2.putFile({
+      key,
+      body: req.file.buffer,
+      mimeType: req.file.mimetype,
+      contentLength: req.file.size,
+    });
+
+    try {
+      const attachment = await prisma.announcementAttachment.create({
+        data: {
+          announcementId: announcement.id,
+          fileName,
+          mimeType: req.file.mimetype,
+          fileSizeBytes: BigInt(req.file.size),
+          storageKey: key,
+        },
+      });
+
+      return res.status(201).json({ success: true, data: serializeAttachment(attachment) });
+    } catch (error) {
+      try {
+        await r2.deleteFile(key);
+      } catch (cleanupError) {
+        console.error('Failed to remove an unreferenced R2 announcement attachment.', {
+          name: cleanupError.name,
+          code: cleanupError.Code || cleanupError.code,
+        });
+      }
+      throw error;
+    }
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.delete('/:id/attachments/:attachmentId', requireAdmin, async (req, res, next) => {
+  try {
+    const attachment = await prisma.announcementAttachment.findFirst({
+      where: {
+        id: req.params.attachmentId,
+        announcementId: req.params.id,
+      },
+    });
+
+    if (!attachment) {
+      return res.status(404).json({ success: false, message: 'Announcement attachment not found.' });
+    }
+
+    await r2.deleteFile(attachment.storageKey);
+    await prisma.announcementAttachment.delete({ where: { id: attachment.id } });
+    return res.json({ success: true, message: 'Announcement attachment deleted.' });
   } catch (error) {
     return next(error);
   }

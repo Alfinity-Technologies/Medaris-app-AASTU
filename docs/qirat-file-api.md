@@ -85,18 +85,24 @@ Limits:
 
 ## Cloudflare R2 Configuration
 
-Set these environment variables before enabling uploads:
+1. In Cloudflare, create an R2 bucket for the application.
+2. Create an R2 API token scoped to that bucket with object read and write permissions.
+3. Copy the account ID, access key ID, and secret access key into the API's ignored `api/.env` file. Do not commit or share the secret access key.
+4. Set these environment variables:
 
 ```env
-R2_ACCOUNT_ID=""
-R2_ACCESS_KEY_ID=""
-R2_SECRET_ACCESS_KEY=""
-R2_BUCKET_NAME=""
-R2_PUBLIC_BASE_URL=""
+R2_ACCOUNT_ID="your-cloudflare-account-id"
+R2_ACCESS_KEY_ID="your-r2-access-key-id"
+R2_SECRET_ACCESS_KEY="your-r2-secret-access-key"
+R2_BUCKET_NAME="your-r2-bucket-name"
 R2_SIGNED_URL_TTL_SECONDS="900"
 ```
 
-`R2_PUBLIC_BASE_URL` is reserved for future public delivery. The current implementation uses private S3-compatible objects and signed URLs.
+The API uses the private bucket's S3-compatible endpoint. Material and profile-picture downloads use signed URLs; event posters are streamed through `GET /api/events/:id/poster`. `GET /api/health/storage` checks that the bucket is reachable and returns `503` if settings are missing or the R2 check fails. The endpoint does not expose credentials or provider error details.
+
+The API can be started without R2 configured, but file upload and download operations will not work until the settings are present. A successful health check confirms the configured bucket is reachable; it does not verify each individual object's permissions.
+
+Announcement attachments can be uploaded by an administrator as multipart field `file` to `POST /api/admin/announcements/:id/attachments` (maximum 25 MB) and removed with `DELETE /api/admin/announcements/:id/attachments/:attachmentId`. Published attachment URLs are returned as `/api/announcements/attachments/:attachmentId`; draft attachments are not publicly downloadable.
 
 ## Security and Integrity
 

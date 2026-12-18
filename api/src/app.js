@@ -14,6 +14,7 @@ const materialFileRouter = require('./routes/materialFiles');
 const eventRouter = require('./routes/events');
 const deviceProfileRouter = require('./routes/deviceProfiles');
 const dashboardRouter = require('./routes/dashboard');
+const r2 = require('./services/r2Storage');
 
 const app = express();
 
@@ -34,6 +35,34 @@ app.get('/api/health', (req, res) => {
     success: true,
     message: 'Medaris API is running!',
   });
+});
+
+app.get('/api/health/storage', async (req, res) => {
+  if (!r2.isConfigured()) {
+    return res.status(503).json({
+      success: false,
+      data: { configured: false, connected: false },
+      message: 'Cloudflare R2 storage is not configured.',
+    });
+  }
+
+  try {
+    await r2.checkConnection();
+    return res.json({
+      success: true,
+      data: { configured: true, connected: true },
+    });
+  } catch (error) {
+    console.error('Cloudflare R2 connectivity check failed.', {
+      name: error.name,
+      code: error.Code || error.code,
+    });
+    return res.status(503).json({
+      success: false,
+      data: { configured: true, connected: false },
+      message: 'Cloudflare R2 is configured but could not be reached.',
+    });
+  }
 });
 
 app.use('/api/admin/auth', adminAuthRouter);
@@ -84,6 +113,7 @@ app.get('/api/admin/announcements', requireAdmin, async (req, res, next) => {
         mimeType: attachment.mimeType,
         fileSizeBytes: Number(attachment.fileSizeBytes),
         storageKey: attachment.storageKey,
+        url: `/api/announcements/attachments/${attachment.id}`,
         createdAt: attachment.createdAt,
       })),
     }));
@@ -115,6 +145,10 @@ app.use('/api/dashboard', dashboardRouter);
 
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
+
+  if (error && error.code === 'R2_NOT_CONFIGURED') {
+    return res.status(503).json({ success: false, message: 'Cloudflare R2 storage is not configured.' });
+  }
 
   if (error && error.code && String(error.code).startsWith('P')) {
     return res.status(400).json({ success: false, message: 'Database operation could not be completed.' });

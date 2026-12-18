@@ -40,6 +40,7 @@ function serializeEvent(event) {
       mimeType: event.posterMimeType,
       fileSizeBytes: Number(event.posterFileSizeBytes),
       storageKey: event.posterStorageKey,
+      url: `/api/events/${event.id}/poster`,
     } : null,
     createdById: event.createdById,
     createdAt: event.createdAt,
@@ -161,6 +162,34 @@ router.get('/admin/all', requireAdmin, async (req, res, next) => {
       data: events.map(serializeEvent),
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.get('/:id/poster', async (req, res, next) => {
+  try {
+    const event = await prisma.event.findFirst({
+      where: { id: req.params.id, publicationStatus: 'PUBLISHED' },
+      select: {
+        posterFileName: true,
+        posterMimeType: true,
+        posterStorageKey: true,
+      },
+    });
+
+    if (!event?.posterStorageKey) {
+      return res.status(404).json({ success: false, message: 'Event poster not found.' });
+    }
+
+    const result = await r2.getObject(event.posterStorageKey);
+    res.setHeader('Content-Type', event.posterMimeType || result.mimeType);
+    res.setHeader('Content-Length', result.body.length);
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename="${String(event.posterFileName || 'poster').replace(/[^a-zA-Z0-9._ -]/g, '_')}"`,
+    );
+    return res.send(result.body);
   } catch (error) {
     return next(error);
   }
