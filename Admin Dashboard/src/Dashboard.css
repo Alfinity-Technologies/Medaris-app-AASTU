@@ -752,6 +752,25 @@
   font-weight: 800;
 }
 
+.form-error,
+.form-notice {
+  margin: 12px 0;
+  font-size: 13px;
+}
+
+.form-error {
+  color: #a3312f;
+}
+
+.form-notice {
+  color: #1d5a4b;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .status-pill::before {
   content: '';
   width: 5px;

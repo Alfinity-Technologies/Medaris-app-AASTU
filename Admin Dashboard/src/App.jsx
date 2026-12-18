@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { apiRequest, clearAdminSession, getAdminSession, saveAdminSession } from './api.js'
 import './App.css'
 import './Dashboard.css'
 
@@ -20,7 +21,7 @@ function BrandMark() {
   )
 }
 
-function PasswordField({ id, label, placeholder, compact }) {
+function PasswordField({ id, label, placeholder, compact, name = id }) {
   const [visible, setVisible] = useState(false)
 
   return (
@@ -29,6 +30,7 @@ function PasswordField({ id, label, placeholder, compact }) {
       <div className="input-wrap">
         <input
           id={id}
+          name={name}
           type={visible ? 'text' : 'password'}
           placeholder={placeholder}
           className={compact ? 'compact-input' : ''}
@@ -46,8 +48,29 @@ function PasswordField({ id, label, placeholder, compact }) {
   )
 }
 
-function AuthCard({ mode, onModeChange }) {
+function AuthCard({ mode, onLogin }) {
   const isRegister = mode === 'register'
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  async function submit(event) {
+    event.preventDefault()
+    if (isRegister) {
+      setError('Admin accounts must be provisioned by the system owner.')
+      return
+    }
+
+    const form = new FormData(event.currentTarget)
+    setError('')
+    setSubmitting(true)
+    try {
+      await onLogin({ email: form.get('email'), password: form.get('password') })
+    } catch (loginError) {
+      setError(loginError.message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   return (
     <div className="card-shell">
@@ -60,7 +83,7 @@ function AuthCard({ mode, onModeChange }) {
             : 'Enter your admin email and credentials to manage campus portals.'}
         </p>
 
-        <form onSubmit={(event) => event.preventDefault()}>
+        <form onSubmit={submit}>
           {isRegister && (
             <label className="field" htmlFor="full-name">
               <span className="field-label">Full Name</span>
@@ -72,6 +95,7 @@ function AuthCard({ mode, onModeChange }) {
             <span className="field-label">{isRegister ? 'Admin Email' : 'Email address'}</span>
             <input
               id="email"
+              name="email"
               type="email"
               placeholder={isRegister ? 'admin@medersa.edu' : 'admin@medersa.edu'}
               defaultValue={isRegister ? '' : ''}
@@ -86,31 +110,18 @@ function AuthCard({ mode, onModeChange }) {
             </>
           ) : (
             <>
-              <PasswordField id="password" label="Password" placeholder="••••••••" />
-              <a className="forgot-link" href="#forgot-password">Forgot password?</a>
+              <PasswordField id="password" name="password" label="Password" placeholder="••••••••" />
+              <p className="field-note">For password recovery, contact the system owner.</p>
             </>
           )}
 
-          <button
-            className="primary-button"
-            type="submit"
-            onClick={() => {
-              if (!isRegister) onModeChange('/dashboard')
-            }}
-          >
-            {isRegister ? 'Complete Registration' : 'Sign in to Dashboard'}
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <button className="primary-button" type="submit" disabled={submitting}>
+            {submitting ? 'Signing in…' : isRegister ? 'Complete Registration' : 'Sign in to Dashboard'}
           </button>
         </form>
 
-        <p className="account-link">
-          {isRegister ? 'Already have an account?' : 'Don’t have an admin account?'}{' '}
-          <button
-            type="button"
-            onClick={() => onModeChange(isRegister ? '/login' : '/register')}
-          >
-            {isRegister ? 'Sign In' : 'Sign Up'}
-          </button>
-        </p>
+        {!isRegister && <p className="account-link">Admin access is provisioned by the system owner.</p>}
       </main>
 
       <p className="security-note">
@@ -157,6 +168,21 @@ function Icon({ name, size = 18 }) {
   )
 }
 
+function useAdminSearch() {
+  const [query, setQuery] = useState('')
+
+  useEffect(() => {
+    function handleSearch(event) {
+      setQuery(event.detail)
+    }
+
+    window.addEventListener('medaris-admin-search', handleSearch)
+    return () => window.removeEventListener('medaris-admin-search', handleSearch)
+  }, [])
+
+  return query.trim().toLowerCase()
+}
+
 function Sidebar({ activePath, onNavigate }) {
   const items = [
     ['grid', 'Overview Dashboard', '/dashboard'],
@@ -193,8 +219,7 @@ function Sidebar({ activePath, onNavigate }) {
 
       <div className="sidebar-help">
         <div className="help-title"><Icon name="question" size={16} /> <span>Need a little guidance?</span></div>
-        <p>Find answers in the admin handbook.</p>
-        <button type="button">Open help center <Icon name="chevron" size={13} /></button>
+        <p>Contact the system owner for administrator support.</p>
       </div>
 
       <button className="logout-button" type="button" onClick={() => onNavigate('/login')}>
@@ -207,19 +232,26 @@ function Sidebar({ activePath, onNavigate }) {
   )
 }
 
-function DashboardHeader({ section }) {
+function DashboardHeader({ section, onNavigate, searchable = true }) {
+  const admin = getAdminSession()?.admin
+  const [query, setQuery] = useState('')
+
+  function updateSearch(value) {
+    setQuery(value)
+    window.dispatchEvent(new CustomEvent('medaris-admin-search', { detail: value }))
+  }
+
   return (
     <header className="dashboard-header">
       <div className="breadcrumb">Home <span>/</span> {section}</div>
       <div className="header-actions">
-        <label className="search-box">
+        {searchable && <label className="search-box">
           <Icon name="search" size={15} />
-          <input placeholder="Search portal..." aria-label="Search portal" />
-          <kbd>⌘ K</kbd>
-        </label>
-        <button className="profile-button" type="button">
-          <span className="profile-avatar">AU</span>
-          <span>Admin User (ST-001)</span>
+          <input value={query} onChange={(event) => updateSearch(event.target.value)} placeholder="Search content" aria-label="Search content" />
+        </label>}
+        <button className="profile-button" type="button" onClick={() => onNavigate('/profile')}>
+          <span className="profile-avatar">{admin?.name?.slice(0, 2).toUpperCase() || 'AD'}</span>
+          <span>{admin?.name || 'Administrator'}</span>
           <span className="profile-caret">⌄</span>
         </button>
       </div>
@@ -228,33 +260,57 @@ function DashboardHeader({ section }) {
 }
 
 function Dashboard({ onNavigate }) {
+  const search = useAdminSearch()
+  const [summary, setSummary] = useState(null)
+  const [loadError, setLoadError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    Promise.all([
+      apiRequest('/api/admin/announcements?limit=100'),
+      apiRequest('/api/admin/kitabs/admin/all?limit=100'),
+      apiRequest('/api/admin/events/admin/all?limit=100'),
+    ])
+      .then(([announcements, kitabs, events]) => {
+        if (active) setSummary({ announcements: announcements.data, kitabs: kitabs.data, events: events.data })
+      })
+      .catch((error) => {
+        if (active) setLoadError(error.message)
+      })
+
+    return () => { active = false }
+  }, [])
+
+  const announcements = summary?.announcements || []
+  const kitabs = summary?.kitabs || []
+  const events = summary?.events || []
+  const admin = getAdminSession()?.admin
   const stats = [
-    ['clock', 'Total Active Kitabs', '3', 'Kitabs online', 'PDF & Audio synced'],
-    ['megaphone', 'Published Announcements', '5', 'Active announcements', 'Last posted 19 Oct'],
-    ['calendar', 'Upcoming Events', '4', 'Events scheduled', 'This week (19-25 Oct)'],
+    ['clock', 'Total Active Kitabs', summary ? String(kitabs.filter((item) => item.publicationStatus === 'PUBLISHED').length) : '…', 'Published kitabs', 'Live API data'],
+    ['megaphone', 'Published Announcements', summary ? String(announcements.filter((item) => item.publicationStatus === 'PUBLISHED').length) : '…', 'Published announcements', 'Live API data'],
+    ['calendar', 'Upcoming Events', summary ? String(events.filter((item) => item.publicationStatus === 'PUBLISHED' && new Date(item.startsAt) >= new Date()).length) : '…', 'Published events', 'Live API data'],
   ]
 
   const activities = [
-    ['Announcement published', 'Admin User · ST-001', 'Announcements', '19 Oct 2026, 09:42'],
-    ['Audio tracks uploaded', 'Admin User · ST-001', 'Kitabs & Media', '19 Oct 2026, 09:18'],
-    ['Event created', 'Admin User · ST-001', 'Events Manager', '19 Oct 2026, 08:55'],
-    ['Kitab updated', 'Admin User · ST-001', 'Kitabs & Media', '18 Oct 2026, 16:30'],
-    ['Announcement archived', 'Admin User · ST-001', 'Announcements', '18 Oct 2026, 14:17'],
-  ]
+    ...announcements.map((item) => [item.title, admin?.name || 'Administrator', 'Announcements', item.updatedAt]),
+    ...kitabs.map((item) => [item.title, admin?.name || 'Administrator', 'Kitabs & Media', item.updatedAt]),
+    ...events.map((item) => [item.title, admin?.name || 'Administrator', 'Events Manager', item.updatedAt]),
+  ].sort((first, second) => new Date(second[3]) - new Date(first[3])).slice(0, 5)
+  const visibleActivities = activities.filter((item) => item.slice(0, 3).join(' ').toLowerCase().includes(search))
 
   return (
     <main className="dashboard-shell">
       <Sidebar activePath="/dashboard" onNavigate={onNavigate} />
       <section className="dashboard-content">
-        <DashboardHeader section="Dashboard Overview" />
+        <DashboardHeader section="Dashboard Overview" onNavigate={onNavigate} />
 
         <div className="dashboard-main">
           <div className="welcome-row">
             <div>
-              <h1>Assalamu alaikum, Admin</h1>
+              <h1>Assalamu alaikum, {admin?.name || 'Admin'}</h1>
               <p>Manage announcements, digital kitabs, audio tracks, and campus events.</p>
             </div>
-            <div className="date-chip"><Icon name="calendar" size={15} /> Monday, 19 Oct 2026</div>
+            <div className="date-chip"><Icon name="calendar" size={15} /> {new Date().toLocaleDateString()}</div>
           </div>
 
           <div className="stat-grid">
@@ -268,60 +324,125 @@ function Dashboard({ onNavigate }) {
           </div>
 
           <div className="quick-actions">
-            <button type="button"><span className="action-plus"><Icon name="plus" size={16} /></span><span>Post Announcement</span><Icon name="arrowUpRight" size={15} /></button>
-            <button type="button"><span className="action-plus"><Icon name="plus" size={16} /></span><span>Upload New Kitab</span><Icon name="arrowUpRight" size={15} /></button>
-            <button type="button"><span className="action-plus"><Icon name="plus" size={16} /></span><span>Create Event</span><Icon name="arrowUpRight" size={15} /></button>
+            <button type="button" onClick={() => onNavigate('/announcements')}><span className="action-plus"><Icon name="plus" size={16} /></span><span>Post Announcement</span><Icon name="arrowUpRight" size={15} /></button>
+            <button type="button" onClick={() => onNavigate('/kitabs')}><span className="action-plus"><Icon name="plus" size={16} /></span><span>Upload New Kitab</span><Icon name="arrowUpRight" size={15} /></button>
+            <button type="button" onClick={() => onNavigate('/events')}><span className="action-plus"><Icon name="plus" size={16} /></span><span>Create Event</span><Icon name="arrowUpRight" size={15} /></button>
           </div>
 
           <section className="activity-card">
             <div className="activity-heading">
-              <h2>Recent System Activity</h2>
-              <button type="button">Latest changes across your portal</button>
+              <h2>Recent Content Updates</h2>
+              <span>Latest changes across your portal</span>
             </div>
+            {loadError && <p className="form-error" role="alert">{loadError}</p>}
             <div className="table-wrap">
               <table>
                 <thead><tr><th>Action Type</th><th>Admin User</th><th>Target Module</th><th>Timestamp</th><th>Status</th></tr></thead>
                 <tbody>
-                  {activities.map(([action, user, module, time]) => (
-                    <tr key={action}><td>{action}</td><td>{user}</td><td>{module}</td><td>{time}</td><td><span className="status-pill">Success</span></td></tr>
+                  {visibleActivities.map(([action, user, module, time]) => (
+                    <tr key={`${module}-${action}`}><td>{action}</td><td>{user}</td><td>{module}</td><td>{time ? new Date(time).toLocaleString() : '—'}</td><td><span className="status-pill">Current</span></td></tr>
                   ))}
+                  {summary && visibleActivities.length === 0 && <tr><td colSpan="5">No matching content updates.</td></tr>}
                 </tbody>
               </table>
             </div>
-            <div className="table-footer"><span>Showing 5 of 24 activities</span><div><button type="button" aria-label="Previous page">‹</button><strong>1</strong><button type="button" aria-label="Next page">›</button></div></div>
+            <div className="table-footer"><span>Showing {visibleActivities.length} of {activities.length} recent updates</span></div>
           </section>
         </div>
 
         <footer className="dashboard-footer">
-          <span><i><Icon name="circleCheck" size={12} /></i> All systems operational.</span>
-          <span>Last synced today at 09:45 · All times in campus local time</span>
+          <span><i><Icon name="circleCheck" size={12} /></i> {loadError ? 'API connection unavailable.' : summary ? 'Connected to the API.' : 'Loading dashboard data…'}</span>
+          <span>Last synced {summary ? new Date().toLocaleTimeString() : '—'}</span>
         </footer>
       </section>
     </main>
   )
 }
 
-const audienceOptions = ['All Students', 'Qirat Program Only']
-
-const existingAnnouncements = [
-  ['Lesson 03 PDF and audio are now available', 'Qirat Program Only', '19 Oct 2026', 'Active'],
-  ['Tuesday class moved to Room B-204', 'Qirat Program Only', '19 Oct 2026', 'Active'],
-  ['Library study hours extended this week', 'All Students', '18 Oct 2026', 'Active'],
-  ['Register for the campus Muhadera', 'All Students', '17 Oct 2026', 'Active'],
-  ['Qirat practice circle: weekly schedule', 'Qirat Program Only', '16 Oct 2026', 'Active'],
-  ['Welcome week orientation materials', 'All Students', '12 Oct 2026', 'Archived'],
-]
+const audienceOptions = ['General', 'Qirat', 'Qirat Program Only']
 
 function AnnounceManager({ onNavigate }) {
+  const search = useAdminSearch()
   const [title, setTitle] = useState('')
   const [audience, setAudience] = useState(audienceOptions[0])
   const [body, setBody] = useState('')
+  const [announcements, setAnnouncements] = useState([])
+  const [editingId, setEditingId] = useState(null)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  async function loadAnnouncements() {
+    const response = await apiRequest('/api/admin/announcements?limit=100')
+    setAnnouncements(response.data)
+  }
+
+  useEffect(() => {
+    let active = true
+    apiRequest('/api/admin/announcements?limit=100')
+      .then((response) => { if (active) setAnnouncements(response.data) })
+      .catch((loadError) => { if (active) setError(loadError.message) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  function resetForm() {
+    setTitle('')
+    setAudience(audienceOptions[0])
+    setBody('')
+    setEditingId(null)
+  }
+
+  function editAnnouncement(item) {
+    setEditingId(item.id)
+    setTitle(item.title)
+    setAudience(item.category)
+    setBody(item.body)
+    setError('')
+    setNotice('')
+  }
+
+  async function saveAnnouncement(publish) {
+    setSaving(true)
+    setError('')
+    setNotice('')
+    try {
+      const payload = { title: title.trim(), body: body.trim(), category: audience }
+      const response = editingId
+        ? await apiRequest(`/api/admin/announcements/${editingId}`, { method: 'PATCH', body: payload })
+        : await apiRequest('/api/admin/announcements', { method: 'POST', body: payload })
+      const id = response.data.id
+      if (publish && response.data.publicationStatus !== 'PUBLISHED') {
+        await apiRequest(`/api/admin/announcements/${id}/publish`, { method: 'POST', body: {} })
+      }
+      await loadAnnouncements()
+      resetForm()
+      setNotice(publish ? 'Announcement published.' : 'Draft saved.')
+    } catch (saveError) {
+      setError(saveError.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function archiveAnnouncement(id) {
+    if (!window.confirm('Archive this announcement?')) return
+    setError('')
+    try {
+      await apiRequest(`/api/admin/announcements/${id}`, { method: 'DELETE' })
+      await loadAnnouncements()
+      setNotice('Announcement archived.')
+    } catch (archiveError) {
+      setError(archiveError.message)
+    }
+  }
 
   return (
     <main className="dashboard-shell">
       <Sidebar activePath="/announcements" onNavigate={onNavigate} />
       <section className="dashboard-content">
-        <DashboardHeader section="Announce Manager" />
+        <DashboardHeader section="Announce Manager" onNavigate={onNavigate} />
 
         <div className="dashboard-main announce-main">
           <div className="announce-heading">
@@ -329,7 +450,7 @@ function AnnounceManager({ onNavigate }) {
               <h1>Qirat Announcements</h1>
               <p>Keep students informed with timely program updates.</p>
             </div>
-            <button className="announce-create" type="button">
+            <button className="announce-create" type="button" onClick={resetForm}>
               <Icon name="plus" size={15} /> Create New Announcement
             </button>
           </div>
@@ -345,28 +466,20 @@ function AnnounceManager({ onNavigate }) {
                 />
               </label>
               <label className="announce-field">
-                <span>Target Audience</span>
+                <span>Category</span>
                 <select value={audience} onChange={(event) => setAudience(event.target.value)}>
+                  {!audienceOptions.includes(audience) && <option>{audience}</option>}
                   {audienceOptions.map((option) => (
                     <option key={option}>{option}</option>
                   ))}
                 </select>
-                <small>Audience options: All Students · Qirat Program Only</small>
+                <small>Category is stored with the announcement and used by the API.</small>
               </label>
             </div>
 
             <label className="announce-field announce-body-field">
               <span>Announcement Body</span>
               <div className="editor">
-                <div className="editor-toolbar" role="toolbar" aria-label="Formatting options">
-                  <button type="button" className="tool-bold" aria-label="Bold">B</button>
-                  <button type="button" className="tool-italic" aria-label="Italic">I</button>
-                  <button type="button" className="tool-underline" aria-label="Underline">U</button>
-                  <button type="button" aria-label="Numbered list"><Icon name="list" size={13} /></button>
-                  <button type="button" aria-label="Bullet list"><Icon name="list" size={13} /></button>
-                  <button type="button" aria-label="Insert link"><Icon name="link" size={13} /></button>
-                  <span className="editor-format">Paragraph <Icon name="caretDown" size={11} /></span>
-                </div>
                 <textarea
                   value={body}
                   onChange={(event) => setBody(event.target.value)}
@@ -376,55 +489,58 @@ function AnnounceManager({ onNavigate }) {
             </label>
 
             <div className="announce-actions">
-              <button className="announce-publish" type="button">Publish Announcement</button>
-              <button className="announce-draft" type="button">Save as Draft</button>
+              <button className="announce-publish" type="button" disabled={saving} onClick={() => saveAnnouncement(true)}>
+                {saving ? 'Saving…' : editingId ? 'Save and Publish' : 'Publish Announcement'}
+              </button>
+              <button className="announce-draft" type="button" disabled={saving} onClick={() => saveAnnouncement(false)}>
+                Save as Draft
+              </button>
+              {editingId && <button className="announce-draft" type="button" onClick={resetForm}>Cancel edit</button>}
               <span className="announce-note">Visible to your selected audience after publishing</span>
             </div>
+            {error && <p className="form-error" role="alert">{error}</p>}
+            {notice && <p className="form-notice" role="status">{notice}</p>}
           </section>
 
           <section className="announce-list-card">
             <div className="announce-list-heading">
               <h2>Existing Announcements</h2>
-              <span>5 active · 1 archived</span>
+              <span>{announcements.filter((item) => item.publicationStatus === 'PUBLISHED').length} published · {announcements.filter((item) => item.publicationStatus === 'DRAFT').length} drafts</span>
             </div>
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
                     <th>Announcement Title</th>
-                    <th>Target Audience</th>
+                    <th>Category</th>
                     <th>Date Posted</th>
                     <th>Status</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {existingAnnouncements.map(([announcementTitle, target, date, status]) => (
-                    <tr key={`${announcementTitle}-${date}`}>
-                      <td>{announcementTitle}</td>
-                      <td>{target}</td>
-                      <td>{date}</td>
+                  {announcements.filter((item) => `${item.title} ${item.body} ${item.category} ${item.publicationStatus}`.toLowerCase().includes(search)).map((item) => (
+                    <tr key={item.id}>
+                      <td>{item.title}</td>
+                      <td>{item.category}</td>
+                      <td>{new Date(item.publishedAt || item.updatedAt).toLocaleDateString()}</td>
                       <td>
-                        <span className={`status-pill ${status.toLowerCase()}`}>{status}</span>
+                        <span className={`status-pill ${item.publicationStatus.toLowerCase()}`}>{item.publicationStatus}</span>
                       </td>
                       <td>
                         <div className="row-actions">
-                          <button type="button" aria-label={`Edit ${announcementTitle}`}><Icon name="edit" size={13} /></button>
-                          <button type="button" className="danger" aria-label={`Delete ${announcementTitle}`}><Icon name="trash" size={13} /></button>
+                          <button type="button" aria-label={`Edit ${item.title}`} onClick={() => editAnnouncement(item)}><Icon name="edit" size={13} /></button>
+                          {item.publicationStatus !== 'ARCHIVED' && <button type="button" className="danger" aria-label={`Archive ${item.title}`} onClick={() => archiveAnnouncement(item.id)}><Icon name="trash" size={13} /></button>}
                         </div>
                       </td>
                     </tr>
                   ))}
+                  {!loading && announcements.filter((item) => `${item.title} ${item.body} ${item.category} ${item.publicationStatus}`.toLowerCase().includes(search)).length === 0 && <tr><td colSpan="5">No matching announcements.</td></tr>}
                 </tbody>
               </table>
             </div>
             <div className="announce-table-footer">
-              <span>Showing all 6 announcements</span>
-              <div>
-                <button type="button" aria-label="Previous page">‹</button>
-                <strong>1</strong>
-                <button type="button" aria-label="Next page">›</button>
-              </div>
+              <span>{loading ? 'Loading announcements…' : `Showing ${announcements.length} announcements`}</span>
             </div>
           </section>
         </div>
@@ -433,27 +549,36 @@ function AnnounceManager({ onNavigate }) {
   )
 }
 
-const initialLessons = [
-  { title: 'Lesson 01', file: 'tuhfat_lesson_01.mp3', duration: '18:42', size: '17.1 MB' },
-  { title: 'Lesson 02', file: 'tuhfat_lesson_02.mp3', duration: '24:15', size: '22.2 MB' },
-  { title: 'Lesson 03', file: 'tuhfat_lesson_03.mp3', duration: '21:08', size: '19.3 MB' },
-]
-
-const currentKitabs = [
-  ['Tuhfat al-Atfal', '32 pages', '3 MP3 tracks', '4.8 MB'],
-  ['Al-Jazariyyah', '48 pages', '8 MP3 tracks', '6.2 MB'],
-  ['Qaida Noorania', '64 pages', '12 MP3 tracks', '8.4 MB'],
-]
-
 function KitabsMedia({ onNavigate }) {
-  const [kitabName, setKitabName] = useState('Tuhfat al-Atfal')
-  const [description, setDescription] = useState('An introductory tajwid text covering the foundations of correct Qur’an recitation.')
-  const [pdfName, setPdfName] = useState('tuhfat_al_atfal.pdf')
-  const [lessons, setLessons] = useState(initialLessons)
+  const search = useAdminSearch()
+  const [kitabName, setKitabName] = useState('')
+  const [description, setDescription] = useState('')
+  const [pdfFile, setPdfFile] = useState(null)
+  const [lessons, setLessons] = useState([])
+  const [kitabs, setKitabs] = useState([])
+  const [selectedKitab, setSelectedKitab] = useState(null)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  async function loadKitabs() {
+    const response = await apiRequest('/api/admin/kitabs/admin/all?limit=100')
+    setKitabs(response.data)
+  }
+
+  useEffect(() => {
+    let active = true
+    apiRequest('/api/admin/kitabs/admin/all?limit=100')
+      .then((response) => { if (active) setKitabs(response.data) })
+      .catch((loadError) => { if (active) setError(loadError.message) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
 
   function addLesson() {
     const number = String(lessons.length + 1).padStart(2, '0')
-    setLessons((list) => [...list, { title: `Lesson ${number}`, file: '', duration: '--:--', size: 'No file' }])
+    setLessons((list) => [...list, { title: `Lesson ${number}`, file: null }])
   }
 
   function removeLesson(index) {
@@ -464,16 +589,85 @@ function KitabsMedia({ onNavigate }) {
     if (!file) return
     setLessons((list) => list.map((lesson, position) => (
       position === index
-        ? { ...lesson, file: file.name, size: `${(file.size / (1024 * 1024)).toFixed(1)} MB` }
+          ? { ...lesson, file }
         : lesson
     )))
+  }
+
+  async function saveKitab() {
+    setSaving(true)
+    setError('')
+    setNotice('')
+    try {
+      const created = await apiRequest('/api/admin/kitabs', {
+        method: 'POST',
+        body: { title: kitabName.trim(), description: description.trim(), category: 'Qirat' },
+      })
+      const kitabId = created.data.id
+
+      if (pdfFile) {
+        const formData = new FormData()
+        formData.append('file', pdfFile)
+        formData.append('publicationStatus', 'PUBLISHED')
+        await apiRequest(`/api/admin/material-files/${kitabId}/PDF`, { method: 'POST', body: formData, formData: true })
+      }
+
+      for (const [index, lesson] of lessons.entries()) {
+        if (!lesson.file) continue
+        const formData = new FormData()
+        formData.append('file', lesson.file)
+        formData.append('trackNumber', String(index + 1))
+        formData.append('publicationStatus', 'PUBLISHED')
+        await apiRequest(`/api/admin/material-files/${kitabId}/AUDIO`, { method: 'POST', body: formData, formData: true })
+      }
+
+      await apiRequest(`/api/admin/kitabs/${kitabId}`, {
+        method: 'PATCH',
+        body: { publicationStatus: 'PUBLISHED' },
+      })
+      setKitabName('')
+      setDescription('')
+      setPdfFile(null)
+      setLessons([])
+      await loadKitabs()
+      setNotice('Kitab published.')
+    } catch (saveError) {
+      setError(saveError.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function deleteKitab(kitab) {
+    if (!window.confirm(`Archive “${kitab.title}”?`)) return
+    setError('')
+    try {
+      await apiRequest(`/api/admin/kitabs/${kitab.id}`, { method: 'DELETE' })
+      await loadKitabs()
+      setNotice('Kitab archived.')
+    } catch (deleteError) {
+      setError(deleteError.message)
+    }
+  }
+
+  async function deleteMaterialFile(file) {
+    if (!window.confirm(`Delete “${file.fileName}”?`)) return
+    setError('')
+    try {
+      await apiRequest(`/api/admin/material-files/${file.id}`, { method: 'DELETE' })
+      await loadKitabs()
+      const refreshed = await apiRequest('/api/admin/kitabs/admin/all?limit=100')
+      setSelectedKitab(refreshed.data.find((item) => item.id === selectedKitab?.id) || null)
+    } catch (deleteError) {
+      setError(deleteError.message)
+    }
   }
 
   return (
     <main className="dashboard-shell">
       <Sidebar activePath="/kitabs" onNavigate={onNavigate} />
       <section className="dashboard-content">
-        <DashboardHeader section="Kitabs & Media" />
+        <DashboardHeader section="Kitabs & Media" onNavigate={onNavigate} />
 
         <div className="dashboard-main kitabs-main">
           <div className="announce-heading">
@@ -481,7 +675,7 @@ function KitabsMedia({ onNavigate }) {
               <h1>Kitab Repository & Media Management</h1>
               <p>Organize digital texts and their companion lesson recordings.</p>
             </div>
-            <button className="announce-create" type="button">
+            <button className="announce-create" type="button" onClick={() => document.getElementById('kitab-title')?.focus()}>
               <Icon name="plus" size={15} /> Upload New Kitab
             </button>
           </div>
@@ -491,7 +685,7 @@ function KitabsMedia({ onNavigate }) {
               <div className="kitab-form-left">
                 <label className="announce-field">
                   <span>Kitab Name</span>
-                  <input value={kitabName} onChange={(event) => setKitabName(event.target.value)} />
+                  <input id="kitab-title" value={kitabName} onChange={(event) => setKitabName(event.target.value)} />
                 </label>
                 <label className="announce-field">
                   <span>Kitab Description</span>
@@ -501,10 +695,10 @@ function KitabsMedia({ onNavigate }) {
                 <div className="pdf-dropzone">
                   <span className="pdf-icon"><Icon name="file" size={18} /></span>
                   <div className="pdf-info">
-                    <strong>Upload Kitab PDF (Max 50MB)</strong>
+                    <strong>Upload Kitab PDF (Max 25MB)</strong>
                     <p>Drag and drop a PDF, or choose a file</p>
-                    {pdfName && (
-                      <small><Icon name="check" size={11} /> {pdfName} · 4.8 MB · PDF ready</small>
+                    {pdfFile && (
+                      <small><Icon name="check" size={11} /> {pdfFile.name} · {(pdfFile.size / (1024 * 1024)).toFixed(1)} MB · selected</small>
                     )}
                   </div>
                   <label className="choose-button">
@@ -512,18 +706,20 @@ function KitabsMedia({ onNavigate }) {
                     <input
                       type="file"
                       accept="application/pdf"
-                      onChange={(event) => setPdfName(event.target.files[0]?.name || pdfName)}
+                      onChange={(event) => setPdfFile(event.target.files[0] || null)}
                     />
                   </label>
                 </div>
 
-                <button className="announce-publish kitab-save" type="button">Save and Publish Kitab</button>
+                <button className="announce-publish kitab-save" type="button" disabled={saving} onClick={saveKitab}>
+                  {saving ? 'Uploading…' : 'Save and Publish Kitab'}
+                </button>
               </div>
 
               <div className="kitab-form-right">
                 <div className="tracks-heading">
                   <strong>Lesson audio tracks</strong>
-                  <span>{lessons.length} files attached</span>
+                  <span>{lessons.filter((lesson) => lesson.file).length} files selected</span>
                 </div>
                 <p className="tracks-note">Attach an MP3 to each lesson. Files are played in lesson order.</p>
 
@@ -533,11 +729,11 @@ function KitabsMedia({ onNavigate }) {
                       <span className="lesson-icon"><Icon name="music" size={14} /></span>
                       <div className="lesson-info">
                         <strong>{lesson.title}</strong>
-                        <span>{lesson.file || 'No file selected'}</span>
+                        <span>{lesson.file?.name || 'No file selected'}</span>
                       </div>
                       <div className="lesson-meta">
                         <span>{lesson.duration}</span>
-                        <span>{lesson.size}</span>
+                        <span>{lesson.file ? `${(lesson.file.size / (1024 * 1024)).toFixed(1)} MB` : 'No file'}</span>
                       </div>
                       <label className="lesson-choose">
                         Choose MP3
@@ -563,84 +759,180 @@ function KitabsMedia({ onNavigate }) {
                   <Icon name="plus" size={12} /> Add another lesson
                 </button>
 
-                <p className="tracks-footer">PDF and audio will be available to students together.</p>
+                <p className="tracks-footer">Uploads require Cloudflare R2 storage configured on the API.</p>
               </div>
             </div>
           </section>
 
+          {error && <p className="form-error" role="alert">{error}</p>}
+          {notice && <p className="form-notice" role="status">{notice}</p>}
+
           <section className="announce-list-card">
             <div className="announce-list-heading">
-              <h2>Current Kitabs</h2>
-              <span>3 Kitabs online · PDF & Audio synced</span>
+              <h2>Kitabs</h2>
+              <span>{kitabs.filter((item) => item.publicationStatus === 'PUBLISHED').length} published</span>
             </div>
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
                     <th>Kitab Title</th>
-                    <th>Page Count</th>
-                    <th>Attached Audio Tracks</th>
-                    <th>File Size</th>
+                    <th>Category</th>
+                    <th>Attached Files</th>
+                    <th>Status</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {currentKitabs.map(([title, pages, tracks, size]) => (
-                    <tr key={title}>
-                      <td>{title}</td>
-                      <td>{pages}</td>
-                      <td>{tracks}</td>
-                      <td>{size}</td>
+                  {kitabs.filter((kitab) => `${kitab.title} ${kitab.description || ''} ${kitab.category} ${kitab.publicationStatus}`.toLowerCase().includes(search)).map((kitab) => (
+                    <tr key={kitab.id}>
+                      <td>{kitab.title}</td>
+                      <td>{kitab.category}</td>
+                      <td>{kitab.files?.length || 0}</td>
+                      <td><span className={`status-pill ${kitab.publicationStatus.toLowerCase()}`}>{kitab.publicationStatus}</span></td>
                       <td>
                         <div className="kitab-row-actions">
-                          <button className="manage-files" type="button">Manage Files</button>
-                          <button className="danger" type="button" aria-label={`Delete ${title}`}><Icon name="trash" size={13} /></button>
+                          <button className="manage-files" type="button" onClick={() => setSelectedKitab(kitab)}>Manage Files</button>
+                          {kitab.publicationStatus !== 'ARCHIVED' && <button className="danger" type="button" aria-label={`Archive ${kitab.title}`} onClick={() => deleteKitab(kitab)}><Icon name="trash" size={13} /></button>}
                         </div>
                       </td>
                     </tr>
                   ))}
+                  {!loading && kitabs.filter((kitab) => `${kitab.title} ${kitab.description || ''} ${kitab.category} ${kitab.publicationStatus}`.toLowerCase().includes(search)).length === 0 && <tr><td colSpan="5">No matching kitabs.</td></tr>}
                 </tbody>
               </table>
             </div>
             <div className="announce-table-footer">
-              <span>Showing all 3 kitabs · File size refers to PDF</span>
-              <div>
-                <button type="button" aria-label="Previous page">‹</button>
-                <strong>1</strong>
-                <button type="button" aria-label="Next page">›</button>
-              </div>
+              <span>{loading ? 'Loading kitabs…' : `Showing ${kitabs.length} kitabs`}</span>
             </div>
           </section>
+          {selectedKitab && <section className="announce-list-card">
+            <div className="announce-list-heading"><h2>{selectedKitab.title} files</h2><button type="button" onClick={() => setSelectedKitab(null)}>Close</button></div>
+            {selectedKitab.files?.length
+              ? selectedKitab.files.map((file) => <div className="lesson-row" key={file.id}><span>{file.fileRole}: {file.fileName}</span><button className="danger" type="button" onClick={() => deleteMaterialFile(file)}>Delete file</button></div>)
+              : <p className="tracks-note">No files are attached.</p>}
+          </section>}
         </div>
       </section>
     </main>
   )
 }
 
-const eventTypes = ['Muhadera', 'Welcome Program', 'Farewell / Graduation', 'General Campus']
-
-const scheduledEvents = [
-  ['New Student Welcome Gathering', 'Welcome Program', '19 Oct · 10:00–11:30', 'Main Hall'],
-  ['Muhadera: Adab of Learning', 'Muhadera', '21 Oct · 16:00–17:30', 'Main Hall'],
-  ['Campus Service & Reflection', 'General Campus', '23 Oct · 14:00–15:00', 'Room B-204'],
-  ['Qirat Cohort Graduation', 'Farewell / Graduation', '25 Oct · 11:00–13:00', 'Mesjid Hall'],
+const eventTypes = [
+  { value: 'MUHADERA', label: 'Muhadera' },
+  { value: 'WELCOME', label: 'Welcome Program' },
+  { value: 'FAREWELL', label: 'Farewell / Graduation' },
+  { value: 'GENERAL', label: 'General Campus' },
 ]
 
 function EventsManager({ onNavigate }) {
-  const [eventTitle, setEventTitle] = useState('Muhadera: Adab of Learning')
-  const [eventType, setEventType] = useState(eventTypes[0])
-  const [startDate, setStartDate] = useState('2026-10-21')
-  const [startTime, setStartTime] = useState('16:00')
-  const [endTime, setEndTime] = useState('17:30')
-  const [location, setLocation] = useState('Main Hall')
-  const [description, setDescription] = useState('A campus talk on etiquette, intention, and the adab of learning.')
-  const [organizer, setOrganizer] = useState('Campus Medresa Student Affairs')
+  const search = useAdminSearch()
+  const today = new Date().toISOString().slice(0, 10)
+  const [eventTitle, setEventTitle] = useState('')
+  const [eventType, setEventType] = useState(eventTypes[0].value)
+  const [startDate, setStartDate] = useState(today)
+  const [endDate, setEndDate] = useState(today)
+  const [startTime, setStartTime] = useState('09:00')
+  const [endTime, setEndTime] = useState('10:00')
+  const [location, setLocation] = useState('')
+  const [description, setDescription] = useState('')
+  const [events, setEvents] = useState([])
+  const [editingId, setEditingId] = useState(null)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  async function loadEvents() {
+    const response = await apiRequest('/api/admin/events/admin/all?limit=100')
+    setEvents(response.data)
+  }
+
+  useEffect(() => {
+    let active = true
+    apiRequest('/api/admin/events/admin/all?limit=100')
+      .then((response) => { if (active) setEvents(response.data) })
+      .catch((loadError) => { if (active) setError(loadError.message) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  function resetForm() {
+    setEventTitle('')
+    setEventType(eventTypes[0].value)
+    setStartDate(today)
+    setEndDate(today)
+    setStartTime('09:00')
+    setEndTime('10:00')
+    setLocation('')
+    setDescription('')
+    setEditingId(null)
+  }
+
+  function editEvent(item) {
+    const starts = new Date(item.startsAt)
+    const ends = new Date(item.endsAt)
+    const datePart = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+    const timePart = (date) => `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+    setEditingId(item.id)
+    setEventTitle(item.title)
+    setEventType(item.eventType)
+    setStartDate(datePart(starts))
+    setEndDate(datePart(ends))
+    setStartTime(timePart(starts))
+    setEndTime(timePart(ends))
+    setLocation(item.location)
+    setDescription(item.description)
+    setError('')
+    setNotice('')
+  }
+
+  async function saveEvent(publish) {
+    setSaving(true)
+    setError('')
+    setNotice('')
+    try {
+      const payload = {
+        title: eventTitle.trim(),
+        description: description.trim(),
+        location: location.trim(),
+        category: eventType,
+        startsAt: new Date(`${startDate}T${startTime}`).toISOString(),
+        endsAt: new Date(`${endDate}T${endTime}`).toISOString(),
+      }
+      const response = editingId
+        ? await apiRequest(`/api/admin/events/${editingId}`, { method: 'PATCH', body: payload })
+        : await apiRequest('/api/admin/events', { method: 'POST', body: payload })
+      if (publish && response.data.publicationStatus !== 'PUBLISHED') {
+        await apiRequest(`/api/admin/events/${response.data.id}/publish`, { method: 'POST', body: {} })
+      }
+      await loadEvents()
+      resetForm()
+      setNotice(publish ? 'Event published.' : 'Event draft saved.')
+    } catch (saveError) {
+      setError(saveError.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function archiveEvent(item) {
+    if (!window.confirm(`Archive “${item.title}”?`)) return
+    setError('')
+    try {
+      await apiRequest(`/api/admin/events/${item.id}`, { method: 'DELETE' })
+      await loadEvents()
+      setNotice('Event archived.')
+    } catch (archiveError) {
+      setError(archiveError.message)
+    }
+  }
 
   return (
     <main className="dashboard-shell">
       <Sidebar activePath="/events" onNavigate={onNavigate} />
       <section className="dashboard-content">
-        <DashboardHeader section="Events Manager" />
+        <DashboardHeader section="Events Manager" onNavigate={onNavigate} />
 
         <div className="dashboard-main events-main">
           <div className="announce-heading">
@@ -648,7 +940,7 @@ function EventsManager({ onNavigate }) {
               <h1>Campus & Mesjid Events</h1>
               <p>Bring the community together. Plan and publish upcoming events.</p>
             </div>
-            <button className="announce-create" type="button">
+            <button className="announce-create" type="button" onClick={resetForm}>
               <Icon name="plus" size={15} /> Create New Event
             </button>
           </div>
@@ -663,7 +955,7 @@ function EventsManager({ onNavigate }) {
                 <span>Event Type</span>
                 <select value={eventType} onChange={(event) => setEventType(event.target.value)}>
                   {eventTypes.map((type) => (
-                    <option key={type}>{type}</option>
+                    <option key={type.value} value={type.value}>{type.label}</option>
                   ))}
                 </select>
                 <small>Muhadera · Welcome Program · Farewell / Graduation · General Campus</small>
@@ -683,6 +975,13 @@ function EventsManager({ onNavigate }) {
                 <div className="input-with-icon">
                   <input type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} />
                   <Icon name="clock" size={14} />
+                </div>
+              </label>
+              <label className="announce-field">
+                <span>End Date</span>
+                <div className="input-with-icon">
+                  <input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
+                  <Icon name="calendar" size={14} />
                 </div>
               </label>
               <label className="announce-field">
@@ -706,22 +1005,24 @@ function EventsManager({ onNavigate }) {
                 <span>Event Description</span>
                 <input value={description} onChange={(event) => setDescription(event.target.value)} />
               </label>
-              <label className="announce-field">
-                <span>Organizer Information</span>
-                <input value={organizer} onChange={(event) => setOrganizer(event.target.value)} />
-              </label>
             </div>
 
             <div className="announce-actions">
-              <button className="announce-publish" type="button">Publish Event</button>
+              <button className="announce-publish" type="button" disabled={saving} onClick={() => saveEvent(true)}>
+                {saving ? 'Saving…' : editingId ? 'Save and Publish' : 'Publish Event'}
+              </button>
+              <button className="announce-draft" type="button" disabled={saving} onClick={() => saveEvent(false)}>Save Draft</button>
+              {editingId && <button className="announce-draft" type="button" onClick={resetForm}>Cancel edit</button>}
               <span className="announce-note">Published events appear in the student campus calendar.</span>
             </div>
           </section>
+          {error && <p className="form-error" role="alert">{error}</p>}
+          {notice && <p className="form-notice" role="status">{notice}</p>}
 
           <section className="announce-list-card">
             <div className="announce-list-heading">
-              <h2>Scheduled Events</h2>
-              <span>4 events · 19–25 Oct 2026</span>
+              <h2>Events</h2>
+              <span>{events.filter((item) => item.publicationStatus === 'PUBLISHED').length} published · {events.filter((item) => item.publicationStatus === 'DRAFT').length} drafts</span>
             </div>
             <div className="table-wrap">
               <table>
@@ -736,31 +1037,27 @@ function EventsManager({ onNavigate }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {scheduledEvents.map(([title, type, dateTime, place]) => (
-                    <tr key={title}>
-                      <td>{title}</td>
-                      <td>{type}</td>
-                      <td>{dateTime}</td>
-                      <td>{place}</td>
-                      <td><span className="status-pill">Scheduled</span></td>
+                  {events.filter((item) => `${item.title} ${item.description} ${item.category} ${item.location} ${item.publicationStatus}`.toLowerCase().includes(search)).map((item) => (
+                    <tr key={item.id}>
+                      <td>{item.title}</td>
+                      <td>{item.category}</td>
+                      <td>{new Date(item.startsAt).toLocaleString()}</td>
+                      <td>{item.location}</td>
+                      <td><span className={`status-pill ${item.publicationStatus.toLowerCase()}`}>{item.publicationStatus}</span></td>
                       <td>
                         <div className="event-row-actions">
-                          <button type="button" aria-label={`Edit ${title}`}><Icon name="edit" size={13} /></button>
-                          <button type="button" className="danger" aria-label={`Cancel ${title}`}><Icon name="circleX" size={13} /></button>
+                          <button type="button" aria-label={`Edit ${item.title}`} onClick={() => editEvent(item)}><Icon name="edit" size={13} /></button>
+                          {item.publicationStatus !== 'ARCHIVED' && <button type="button" className="danger" aria-label={`Archive ${item.title}`} onClick={() => archiveEvent(item)}><Icon name="circleX" size={13} /></button>}
                         </div>
                       </td>
                     </tr>
                   ))}
+                  {!loading && events.filter((item) => `${item.title} ${item.description} ${item.category} ${item.location} ${item.publicationStatus}`.toLowerCase().includes(search)).length === 0 && <tr><td colSpan="6">No matching events.</td></tr>}
                 </tbody>
               </table>
             </div>
             <div className="announce-table-footer">
-              <span>Showing all 4 scheduled events · Campus local time</span>
-              <div>
-                <button type="button" aria-label="Previous page">‹</button>
-                <strong>1</strong>
-                <button type="button" aria-label="Next page">›</button>
-              </div>
+              <span>{loading ? 'Loading events…' : `Showing ${events.length} events`}</span>
             </div>
           </section>
         </div>
@@ -770,11 +1067,26 @@ function EventsManager({ onNavigate }) {
 }
 
 function ProfileSecurity({ onNavigate }) {
-  const [fullName, setFullName] = useState('Admin User')
-  const [email, setEmail] = useState('admin@medresa.edu')
-  const [photoUrl, setPhotoUrl] = useState('')
+  const [fullName, setFullName] = useState('')
+  const [email, setEmail] = useState('')
+  const [adminId, setAdminId] = useState('')
+  const [lastLoginAt, setLastLoginAt] = useState(null)
   const [passwords, setPasswords] = useState({ current: '', next: '', confirm: '' })
   const [visible, setVisible] = useState({ current: false, next: false, confirm: false })
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    apiRequest('/api/admin/auth/me')
+      .then(({ data }) => {
+        setFullName(data.name)
+        setEmail(data.email)
+        setAdminId(data.id)
+        setLastLoginAt(data.lastLoginAt)
+      })
+      .catch((loadError) => setError(loadError.message))
+  }, [])
 
   function updatePassword(key, value) {
     setPasswords((state) => ({ ...state, [key]: value }))
@@ -784,9 +1096,33 @@ function ProfileSecurity({ onNavigate }) {
     setVisible((state) => ({ ...state, [key]: !state[key] }))
   }
 
-  function choosePhoto(file) {
-    if (!file) return
-    setPhotoUrl(URL.createObjectURL(file))
+  async function saveProfile() {
+    setError('')
+    setNotice('')
+    if (passwords.next !== passwords.confirm) {
+      setError('New password and confirmation do not match.')
+      return
+    }
+
+    setSaving(true)
+    try {
+      const body = { name: fullName.trim(), email: email.trim() }
+      if (passwords.next) {
+        body.currentPassword = passwords.current
+        body.newPassword = passwords.next
+      }
+      const { data } = await apiRequest('/api/admin/auth/profile', { method: 'PATCH', body })
+      const session = getAdminSession()
+      saveAdminSession({ ...session, admin: data })
+      setFullName(data.name)
+      setEmail(data.email)
+      setPasswords({ current: '', next: '', confirm: '' })
+      setNotice('Profile changes saved.')
+    } catch (saveError) {
+      setError(saveError.message)
+    } finally {
+      setSaving(false)
+    }
   }
 
   const initials = fullName
@@ -824,7 +1160,7 @@ function ProfileSecurity({ onNavigate }) {
     <main className="dashboard-shell">
       <Sidebar activePath="/profile" onNavigate={onNavigate} />
       <section className="dashboard-content">
-        <DashboardHeader section="Profile & Security" />
+        <DashboardHeader section="Profile & Security" onNavigate={onNavigate} searchable={false} />
 
         <div className="dashboard-main profile-main">
           <div className="announce-heading">
@@ -841,19 +1177,9 @@ function ProfileSecurity({ onNavigate }) {
 
               <div className="profile-identity">
                 <div className="profile-avatar-large">
-                  {photoUrl ? <img src={photoUrl} alt="" className="profile-avatar-img" /> : initials}
+                  {initials || 'AD'}
                 </div>
-                <div>
-                  <label className="upload-photo">
-                    <Icon name="upload" size={12} /> Upload new photo
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png"
-                      onChange={(event) => choosePhoto(event.target.files[0])}
-                    />
-                  </label>
-                  <p className="upload-note">JPG or PNG · Maximum size 2 MB</p>
-                </div>
+                <p className="upload-note">Profile images are not supported by the current API.</p>
               </div>
 
               <label className="announce-field">
@@ -882,12 +1208,12 @@ function ProfileSecurity({ onNavigate }) {
 
               {renderPasswordInput('current', 'Current password', '••••••••')}
               {renderPasswordInput('next', 'New password', 'Enter new password')}
-              <p className="field-note">At least 8 characters with a number and a symbol.</p>
+              <p className="field-note">Use at least 12 characters. Your current password is required to change it.</p>
               {renderPasswordInput('confirm', 'Confirm new password', 'Re-enter new password')}
 
               <div className="security-info">
                 <Icon name="shield" size={16} />
-                <span>Leave password fields blank to keep your current password. You’ll be asked to sign in again after changing it.</span>
+                <span>Leave password fields blank to keep your current password. Password changes require your current password.</span>
               </div>
             </section>
           </div>
@@ -897,13 +1223,17 @@ function ProfileSecurity({ onNavigate }) {
               <strong>Keep your account up to date</strong>
               <p>Changes apply to your administrator account only.</p>
             </div>
-            <button className="announce-publish" type="button">Save Profile Changes</button>
+            <button className="announce-publish" type="button" disabled={saving} onClick={saveProfile}>
+              {saving ? 'Saving…' : 'Save Profile Changes'}
+            </button>
           </section>
+          {error && <p className="form-error" role="alert">{error}</p>}
+          {notice && <p className="form-notice" role="status">{notice}</p>}
 
           <div className="profile-status-row">
             <span className="status-pill">Account active</span>
-            <span>Administrator ID: ST-001</span>
-            <span>Last sign in: 19 Oct 2026, 08:30</span>
+            <span>Administrator ID: {adminId || '—'}</span>
+            <span>Last sign in: {lastLoginAt ? new Date(lastLoginAt).toLocaleString() : '—'}</span>
           </div>
         </div>
       </section>
@@ -913,8 +1243,23 @@ function ProfileSecurity({ onNavigate }) {
 
 function App() {
   const [path, setPath] = useState(window.location.pathname)
+  const [adminSession, setAdminSession] = useState(getAdminSession)
+
+  async function login(credentials) {
+    const response = await apiRequest('/api/admin/auth/login', {
+      method: 'POST',
+      body: credentials,
+    })
+    saveAdminSession(response.data)
+    setAdminSession(response.data)
+    navigate('/dashboard')
+  }
 
   function navigate(nextPath) {
+    if (nextPath === '/login') {
+      clearAdminSession()
+      setAdminSession(null)
+    }
     window.history.pushState({}, '', nextPath)
     setPath(nextPath)
   }
@@ -928,33 +1273,63 @@ function App() {
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
-  if (path === '/dashboard') {
+  useEffect(() => {
+    function handleExpiredSession() {
+      clearAdminSession()
+      setAdminSession(null)
+      window.history.replaceState({}, '', '/login')
+      setPath('/login')
+    }
+
+    window.addEventListener('medaris-admin-session-expired', handleExpiredSession)
+    return () => window.removeEventListener('medaris-admin-session-expired', handleExpiredSession)
+  }, [])
+
+  const resolvedPath = adminSession
+    ? ['/', '/login', '/register'].includes(path) ? '/dashboard' : path
+    : '/login'
+
+  useEffect(() => {
+    if (resolvedPath !== path) window.history.replaceState({}, '', resolvedPath)
+  }, [path, resolvedPath])
+
+  if (!adminSession && resolvedPath !== '/register') {
+    return (
+      <main className="page-shell">
+        <section className="auth-stage">
+          <div className="stage-panel"><AuthCard mode="signin" onLogin={login} /></div>
+        </section>
+      </main>
+    )
+  }
+
+  if (resolvedPath === '/dashboard') {
     return <Dashboard onNavigate={navigate} />
   }
 
-  if (path === '/announcements') {
+  if (resolvedPath === '/announcements') {
     return <AnnounceManager onNavigate={navigate} />
   }
 
-  if (path === '/kitabs') {
+  if (resolvedPath === '/kitabs') {
     return <KitabsMedia onNavigate={navigate} />
   }
 
-  if (path === '/events') {
+  if (resolvedPath === '/events') {
     return <EventsManager onNavigate={navigate} />
   }
 
-  if (path === '/profile') {
+  if (resolvedPath === '/profile') {
     return <ProfileSecurity onNavigate={navigate} />
   }
 
-  const mode = path === '/register' ? 'register' : 'signin'
+  const mode = resolvedPath === '/register' ? 'register' : 'signin'
 
   return (
     <main className="page-shell">
       <section className={`auth-stage ${mode}`}>
         <div className="stage-panel">
-          <AuthCard mode={mode} onModeChange={navigate} />
+          <AuthCard mode={mode} onLogin={login} />
         </div>
       </section>
     </main>

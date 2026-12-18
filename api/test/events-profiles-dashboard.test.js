@@ -15,6 +15,7 @@ let server;
 let baseUrl;
 let adminId;
 let accessToken;
+let testPasswordHash;
 let eventId;
 let installationSecret;
 let dashboardAnnouncementId;
@@ -32,7 +33,7 @@ async function request(path, options = {}) {
 }
 
 test.before(async () => {
-  const passwordHash = await bcrypt.hash('Events-test-password-2026', 12);
+  testPasswordHash = await bcrypt.hash('Events-test-password-2026', 12);
   const existing = await pool.query(
     'SELECT id FROM admin_users WHERE email = $1',
     ['events.test@example.test'],
@@ -42,13 +43,13 @@ test.before(async () => {
     adminId = existing.rows[0].id;
     await pool.query(
       'UPDATE admin_users SET password_hash = $1, is_active = true WHERE id = $2',
-      [passwordHash, adminId],
+      [testPasswordHash, adminId],
     );
   } else {
     const inserted = await pool.query(
       `INSERT INTO admin_users (name, email, password_hash, is_active)
        VALUES ('Events Test Admin', 'events.test@example.test', $1, true) RETURNING id`,
-      [passwordHash],
+      [testPasswordHash],
     );
     adminId = inserted.rows[0].id;
   }
@@ -85,7 +86,10 @@ test.after(async () => {
   ).catch(() => {});
 
   if (adminId) {
-    await pool.query('UPDATE admin_users SET is_active = true WHERE id = $1', [adminId]);
+    await pool.query(
+      'UPDATE admin_users SET password_hash = $1, is_active = true WHERE id = $2',
+      [testPasswordHash, adminId],
+    );
   }
 
   if (server) await new Promise((resolve) => server.close(resolve));
@@ -114,6 +118,12 @@ test('event create, update, publish, filter, archive flow', async () => {
 
   assert.equal(created.response.status, 201);
   eventId = created.body.data.id;
+
+  const adminList = await request('/api/admin/events/admin/all?status=DRAFT', {
+    headers: { authorization: `Bearer ${accessToken}` },
+  });
+  assert.equal(adminList.response.status, 200);
+  assert.equal(adminList.body.data.some((event) => event.id === eventId), true);
 
   const updated = await request(`/api/admin/events/${eventId}`, {
     method: 'PATCH',
@@ -251,6 +261,38 @@ test('dashboard aggregates empty-safe sections and unread count', async () => {
 
   await pool.query('DELETE FROM announcements WHERE id = $1', [inserted.rows[0].id]);
   dashboardAnnouncementId = null;
+});
+
+test('administrator can read profile and change password with current credentials', async () => {
+  const profile = await request('/api/admin/auth/me', {
+    headers: { authorization: `Bearer ${accessToken}` },
+  });
+  assert.equal(profile.response.status, 200);
+  assert.equal(profile.body.data.id, adminId);
+  assert.equal(profile.body.data.email, 'events.test@example.test');
+  assert.equal(JSON.stringify(profile.body).includes('passwordHash'), false);
+
+  const invalidPassword = await request('/api/admin/auth/profile', {
+    method: 'PATCH',
+    headers: { authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ currentPassword: 'wrong-password', newPassword: 'Changed-test-password-2026' }),
+  });
+  assert.equal(invalidPassword.response.status, 400);
+
+  const updated = await request('/api/admin/auth/profile', {
+    method: 'PATCH',
+    headers: { authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ currentPassword: 'Events-test-password-2026', newPassword: 'Changed-test-password-2026' }),
+  });
+  assert.equal(updated.response.status, 200);
+
+  const login = await request('/api/admin/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email: 'events.test@example.test', password: 'Changed-test-password-2026' }),
+  });
+  assert.equal(login.response.status, 200);
+  accessToken = login.body.data.accessToken;
+  await pool.query('UPDATE admin_users SET password_hash = $1 WHERE id = $2', [testPasswordHash, adminId]);
 });
 
 test('inactive administrator receives 403 and missing token receives 401', async () => {

@@ -10,6 +10,17 @@ The application has one authenticated application role: `ADMIN`. Teachers and Sh
 - Returns `403` when the token role is not `ADMIN` or the account is inactive.
 - Loads the current administrator record before allowing mutations.
 
+## Administrator Account
+
+- `POST /api/admin/auth/login` authenticates an administrator and returns an access token.
+- `GET /api/admin/auth/me` returns the authenticated administrator's profile.
+- `PATCH /api/admin/auth/profile` updates `name` and `email`; password changes also require `currentPassword` and `newPassword` (at least 12 characters).
+- Profile image uploads are not supported by the current API.
+
+## Administrator Event Listing
+
+- `GET /api/admin/events/admin/all` returns all event publication states and supports `page`, `limit`, and `status` filters.
+
 ## Event Endpoints
 
 Public:
