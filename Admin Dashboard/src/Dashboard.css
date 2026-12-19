@@ -788,6 +788,24 @@ button:disabled {
   background: #a3aca7;
 }
 
+.status-pill.pending {
+  background: #fff4e0;
+  color: #8a5a12;
+}
+
+.status-pill.pending::before {
+  background: #d99a2b;
+}
+
+.status-pill.rejected {
+  background: #fbeceb;
+  color: #a3312f;
+}
+
+.status-pill.rejected::before {
+  background: #c54845;
+}
+
 .row-actions {
   display: flex;
   align-items: center;
