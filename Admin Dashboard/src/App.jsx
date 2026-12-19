@@ -34,6 +34,7 @@ function PasswordField({ id, label, placeholder, compact, name = id }) {
           type={visible ? 'text' : 'password'}
           placeholder={placeholder}
           className={compact ? 'compact-input' : ''}
+          required
         />
         <button
           type="button"
@@ -48,67 +49,110 @@ function PasswordField({ id, label, placeholder, compact, name = id }) {
   )
 }
 
-function AuthCard({ mode, onLogin }) {
+function AuthCard({ mode, invitationToken, onLogin, onRegister, onAcceptInvitation, onNavigate }) {
   const isRegister = mode === 'register'
+  const isInvite = isRegister && Boolean(invitationToken)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   async function submit(event) {
     event.preventDefault()
-    if (isRegister) {
-      setError('Admin accounts must be provisioned by the system owner.')
-      return
-    }
-
-    const form = new FormData(event.currentTarget)
+    const formElement = event.currentTarget
+    const form = new FormData(formElement)
     setError('')
+    setNotice('')
     setSubmitting(true)
+
     try {
-      await onLogin({ email: form.get('email'), password: form.get('password') })
-    } catch (loginError) {
-      setError(loginError.message)
+      if (!isRegister) {
+        await onLogin({ email: form.get('email'), password: form.get('password') })
+      } else if (isInvite) {
+        if (form.get('password') !== form.get('confirmPassword')) {
+          throw new Error('Password and confirmation do not match.')
+        }
+        await onAcceptInvitation({
+          token: invitationToken,
+          name: form.get('fullName'),
+          password: form.get('password'),
+        })
+      } else {
+        await onRegister({
+          name: form.get('fullName'),
+          email: form.get('email'),
+          reason: form.get('reason'),
+        })
+        setNotice('Access request submitted. A system owner will review it and send you an invitation.')
+        formElement.reset()
+      }
+    } catch (submitError) {
+      setError(submitError.message)
     } finally {
       setSubmitting(false)
     }
   }
 
+  const heading = isInvite
+    ? 'Create Admin Account'
+    : isRegister
+      ? 'Request Admin Access'
+      : 'Admin Portal Sign In'
+  const subtitle = isInvite
+    ? 'Choose a password to activate your administrator profile.'
+    : isRegister
+      ? 'Submit your details for review. Approved requests receive an invitation link.'
+      : 'Enter your admin email and credentials to manage campus portals.'
+
   return (
     <div className="card-shell">
       <main className="auth-card">
         <BrandMark />
-        <h1>{isRegister ? 'Create Admin Account' : 'Admin Portal Sign In'}</h1>
-        <p className="subtitle">
-          {isRegister
-            ? 'Register a new administrator profile to manage system content.'
-            : 'Enter your admin email and credentials to manage campus portals.'}
-        </p>
+        <h1>{heading}</h1>
+        <p className="subtitle">{subtitle}</p>
 
         <form onSubmit={submit}>
           {isRegister && (
             <label className="field" htmlFor="full-name">
               <span className="field-label">Full Name</span>
-              <input id="full-name" type="text" placeholder="Enter your name" />
+              <input id="full-name" name="fullName" type="text" placeholder="Enter your name" required />
             </label>
           )}
 
-          <label className="field" htmlFor="email">
-            <span className="field-label">{isRegister ? 'Admin Email' : 'Email address'}</span>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              placeholder={isRegister ? 'admin@medersa.edu' : 'admin@medersa.edu'}
-              defaultValue={isRegister ? '' : ''}
-            />
-          </label>
+          {!isInvite && (
+            <label className="field" htmlFor="email">
+              <span className="field-label">{isRegister ? 'Admin Email' : 'Email address'}</span>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                placeholder="admin@medersa.edu"
+                autoComplete="email"
+                required
+              />
+            </label>
+          )}
 
-          {isRegister ? (
+          {isInvite && (
             <>
-              <PasswordField id="create-password" label="Create Password" placeholder="8+ characters" compact />
+              <PasswordField id="create-password" name="password" label="Create Password" placeholder="8+ characters" compact />
               <p className="password-tip">Use at least 8 characters, including a number.</p>
-              <PasswordField id="confirm-password" label="Confirm Password" placeholder="••••••••••" compact />
+              <PasswordField id="confirm-password" name="confirmPassword" label="Confirm Password" placeholder="••••••••••" compact />
             </>
-          ) : (
+          )}
+
+          {isRegister && !isInvite && (
+            <label className="field" htmlFor="reason">
+              <span className="field-label">Reason for Access</span>
+              <textarea
+                id="reason"
+                name="reason"
+                rows="3"
+                placeholder="Tell the system owner why you need administrator access"
+              />
+            </label>
+          )}
+
+          {!isRegister && (
             <>
               <PasswordField id="password" name="password" label="Password" placeholder="••••••••" />
               <p className="field-note">For password recovery, contact the system owner.</p>
@@ -116,12 +160,27 @@ function AuthCard({ mode, onLogin }) {
           )}
 
           {error && <p className="form-error" role="alert">{error}</p>}
+          {notice && <p className="form-notice" role="status">{notice}</p>}
           <button className="primary-button" type="submit" disabled={submitting}>
-            {submitting ? 'Signing in…' : isRegister ? 'Complete Registration' : 'Sign in to Dashboard'}
+            {submitting
+              ? 'Submitting…'
+              : isInvite
+                ? 'Complete Registration'
+                : isRegister
+                  ? 'Submit Access Request'
+                  : 'Sign in to Dashboard'}
           </button>
         </form>
 
-        {!isRegister && <p className="account-link">Admin access is provisioned by the system owner.</p>}
+        {isRegister ? (
+          <p className="account-link">
+            Already have an account? <button type="button" onClick={() => onNavigate('/login')}>Sign In</button>
+          </p>
+        ) : (
+          <p className="account-link">
+            Need admin access? <button type="button" onClick={() => onNavigate('/register')}>Request an account</button>
+          </p>
+        )}
       </main>
 
       <p className="security-note">
@@ -190,6 +249,7 @@ function Sidebar({ activePath, onNavigate }) {
     ['book', 'Kitabs & Media', '/kitabs'],
     ['calendar', 'Events Manager', '/events'],
     ['shield', 'Profile & Security', '/profile'],
+    ['lock', 'Access Requests', '/access-requests'],
   ]
 
   return (
@@ -1241,14 +1301,196 @@ function ProfileSecurity({ onNavigate }) {
   )
 }
 
+function AccessRequests({ onNavigate }) {
+  const [requests, setRequests] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [invitation, setInvitation] = useState(null)
+  const [busyId, setBusyId] = useState(null)
+
+  async function loadRequests() {
+    const response = await apiRequest('/api/admin/auth/access-requests')
+    setRequests(response.data)
+  }
+
+  useEffect(() => {
+    let active = true
+    apiRequest('/api/admin/auth/access-requests')
+      .then((response) => { if (active) setRequests(response.data) })
+      .catch((loadError) => { if (active) setError(loadError.message) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  async function approve(item) {
+    setBusyId(item.id)
+    setError('')
+    setNotice('')
+    try {
+      const response = await apiRequest(`/api/admin/auth/access-requests/${item.id}/approve`, { method: 'POST', body: {} })
+      setInvitation({ ...response.data, email: item.email })
+      setNotice(`Invitation created for ${item.email}. Share the link below with the applicant.`)
+      await loadRequests()
+    } catch (approveError) {
+      setError(approveError.message)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function reject(item) {
+    const reviewNotes = window.prompt(`Reason for rejecting ${item.email}? (optional)`)
+    if (reviewNotes === null) return
+    setBusyId(item.id)
+    setError('')
+    setNotice('')
+    try {
+      await apiRequest(`/api/admin/auth/access-requests/${item.id}/reject`, { method: 'POST', body: { reviewNotes } })
+      setNotice('Access request rejected.')
+      await loadRequests()
+    } catch (rejectError) {
+      setError(rejectError.message)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const invitationUrl = invitation
+    ? `${window.location.origin}/register?token=${invitation.invitationToken}`
+    : ''
+
+  async function copyInvitation() {
+    try {
+      await navigator.clipboard.writeText(invitationUrl)
+      setNotice('Invitation link copied.')
+    } catch {
+      setError('Could not copy the link. Select and copy it manually.')
+    }
+  }
+
+  const pendingCount = requests.filter((item) => item.status === 'PENDING').length
+
+  function invitationLabel(item) {
+    if (!item.invitation) return '—'
+    if (item.invitation.acceptedAt) return 'Accepted'
+    if (item.invitation.revokedAt) return 'Revoked'
+    if (new Date(item.invitation.expiresAt) < new Date()) return 'Expired'
+    return 'Invited'
+  }
+
+  return (
+    <main className="dashboard-shell">
+      <Sidebar activePath="/access-requests" onNavigate={onNavigate} />
+      <section className="dashboard-content">
+        <DashboardHeader section="Admin Access Requests" onNavigate={onNavigate} searchable={false} />
+
+        <div className="dashboard-main">
+          <div className="announce-heading">
+            <div>
+              <h1>Administrator Access Requests</h1>
+              <p>Review requests and issue secure invitation links for new administrators.</p>
+            </div>
+            <span className="date-chip"><Icon name="lock" size={15} /> {pendingCount} pending</span>
+          </div>
+
+          {invitation && (
+            <section className="announce-card">
+              <div className="announce-field">
+                <span>Invitation link for {invitation.email}</span>
+                <input readOnly value={invitationUrl} onFocus={(event) => event.target.select()} />
+                <small>Expires {new Date(invitation.expiresAt).toLocaleString()}. This link is shown once and is single-use.</small>
+              </div>
+              <div className="announce-actions">
+                <button className="announce-publish" type="button" onClick={copyInvitation}>Copy Invitation Link</button>
+                <button className="announce-draft" type="button" onClick={() => setInvitation(null)}>Dismiss</button>
+              </div>
+            </section>
+          )}
+
+          {error && <p className="form-error" role="alert">{error}</p>}
+          {notice && <p className="form-notice" role="status">{notice}</p>}
+
+          <section className="announce-list-card">
+            <div className="announce-list-heading">
+              <h2>Requests</h2>
+              <span>{requests.length} total</span>
+            </div>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Applicant</th>
+                    <th>Email</th>
+                    <th>Requested</th>
+                    <th>Status</th>
+                    <th>Invitation</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {requests.map((item) => (
+                    <tr key={item.id}>
+                      <td>
+                        {item.name}
+                        {item.reason && <div className="tracks-note">{item.reason}</div>}
+                      </td>
+                      <td>{item.email}</td>
+                      <td>{new Date(item.requestedAt).toLocaleDateString()}</td>
+                      <td><span className={`status-pill ${item.status.toLowerCase()}`}>{item.status}</span></td>
+                      <td>{invitationLabel(item)}</td>
+                      <td>
+                        <div className="row-actions">
+                          {item.status === 'PENDING' && (
+                            <>
+                              <button type="button" disabled={busyId === item.id} aria-label={`Approve ${item.email}`} onClick={() => approve(item)}><Icon name="check" size={13} /></button>
+                              <button type="button" className="danger" disabled={busyId === item.id} aria-label={`Reject ${item.email}`} onClick={() => reject(item)}><Icon name="circleX" size={13} /></button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {!loading && requests.length === 0 && <tr><td colSpan="6">No access requests yet.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+            <div className="announce-table-footer">
+              <span>{loading ? 'Loading requests…' : `Showing ${requests.length} requests`}</span>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  )
+}
+
 function App() {
   const [path, setPath] = useState(window.location.pathname)
   const [adminSession, setAdminSession] = useState(getAdminSession)
+  const invitationToken = new URLSearchParams(window.location.search).get('token') || ''
 
   async function login(credentials) {
     const response = await apiRequest('/api/admin/auth/login', {
       method: 'POST',
       body: credentials,
+    })
+    saveAdminSession(response.data)
+    setAdminSession(response.data)
+    navigate('/dashboard')
+  }
+
+  async function registerAdmin(payload) {
+    await apiRequest('/api/admin/auth/access-requests', {
+      method: 'POST',
+      body: payload,
+    })
+  }
+
+  async function acceptInvitation(payload) {
+    const response = await apiRequest('/api/admin/auth/invitations/accept', {
+      method: 'POST',
+      body: payload,
     })
     saveAdminSession(response.data)
     setAdminSession(response.data)
@@ -1287,7 +1529,7 @@ function App() {
 
   const resolvedPath = adminSession
     ? ['/', '/login', '/register'].includes(path) ? '/dashboard' : path
-    : '/login'
+    : path === '/register' ? '/register' : '/login'
 
   useEffect(() => {
     if (resolvedPath !== path) window.history.replaceState({}, '', resolvedPath)
@@ -1297,7 +1539,7 @@ function App() {
     return (
       <main className="page-shell">
         <section className="auth-stage">
-          <div className="stage-panel"><AuthCard mode="signin" onLogin={login} /></div>
+          <div className="stage-panel"><AuthCard mode="signin" onLogin={login} onNavigate={navigate} /></div>
         </section>
       </main>
     )
@@ -1323,13 +1565,24 @@ function App() {
     return <ProfileSecurity onNavigate={navigate} />
   }
 
+  if (resolvedPath === '/access-requests') {
+    return <AccessRequests onNavigate={navigate} />
+  }
+
   const mode = resolvedPath === '/register' ? 'register' : 'signin'
 
   return (
     <main className="page-shell">
       <section className={`auth-stage ${mode}`}>
         <div className="stage-panel">
-          <AuthCard mode={mode} onLogin={login} />
+          <AuthCard
+            mode={mode}
+            invitationToken={invitationToken}
+            onLogin={login}
+            onRegister={registerAdmin}
+            onAcceptInvitation={acceptInvitation}
+            onNavigate={navigate}
+          />
         </div>
       </section>
     </main>

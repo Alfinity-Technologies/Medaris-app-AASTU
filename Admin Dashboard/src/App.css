@@ -136,6 +136,29 @@
   box-shadow: 0 0 0 2px rgba(77, 122, 110, 0.10);
 }
 
+.field textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 14px 18px;
+  border: 1px solid #dfe4e1;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #1d2522;
+  font: inherit;
+  font-size: 15px;
+  resize: vertical;
+  outline: none;
+}
+
+.field textarea::placeholder {
+  color: #aab0ae;
+}
+
+.field textarea:focus {
+  border-color: #4d7a6e;
+  box-shadow: 0 0 0 2px rgba(77, 122, 110, 0.10);
+}
+
 .password-field {
   margin-bottom: 10px;
 }
