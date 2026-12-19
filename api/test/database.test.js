@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+require('dotenv').config();
 const { Pool } = require('pg');
 
 const pool = new Pool({

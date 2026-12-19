@@ -1,6 +1,7 @@
 
 const express = require('express');
-require('dotenv').config();
+const path = require('node:path');
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
 const prisma = require('./database/client');
 const requireAdmin = require('./middleware/requireAdmin');
