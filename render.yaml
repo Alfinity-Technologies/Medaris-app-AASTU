@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: medaris-api
+    runtime: node
+    region: frankfurt
+    plan: 0.5c-512mb
+    rootDir: api
+    buildCommand: npm ci && npm run db:generate
+    preDeployCommand: npm run db:deploy
+    startCommand: npm start
+    healthCheckPath: /api/health
+    initialDeployHook: npm run db:seed
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: INITIAL_ADMIN_NAME
+        sync: false
+      - key: INITIAL_ADMIN_EMAIL
+        sync: false
+      - key: INITIAL_ADMIN_PASSWORD
+        sync: false
+      - key: R2_SIGNED_URL_TTL_SECONDS
+        value: "900"
+
+  - type: web
+    name: medaris-admin
+    runtime: static
+    rootDir: Admin Dashboard
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        fromService:
+          type: web
+          name: medaris-api
+          envVarKey: RENDER_EXTERNAL_URL

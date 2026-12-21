@@ -11,6 +11,57 @@ The API reads `api/.env`. Keep its secrets local. Set `DATABASE_URL`, a strong
 `INITIAL_ADMIN_PASSWORD` (at least 12 characters). Cloudflare R2 settings are
 only required for uploading kitab files or event posters.
 
+## Deploy API and Admin Dashboard on Render
+
+The root `render.yaml` is a Render Blueprint for the API and Admin Dashboard.
+The API uses the Neon project linked in `api/.neon`; no database credentials
+are stored in the repository. No Render resources are created until you
+connect the repository and deploy the Blueprint.
+
+1. Push the repository and `render.yaml` to the GitHub branch you intend to
+   deploy. In Render, choose **New > Blueprint**, connect the GitHub repository,
+   select that branch, and review the proposed resources.
+2. The API and Neon database are in Frankfurt. The API's `DATABASE_URL` is
+   prompted for during Blueprint setup; provide the pooled connection string
+   for the Neon `production` branch. Keep the string private. The Neon
+   production branch now has the app's Prisma schema applied. Render service
+   pricing and Neon database pricing are separate; review both before
+   deploying.
+3. The API uses a small paid Render web-service plan because Render requires a
+   paid plan for its pre-deploy migration command. The Admin Dashboard is a
+   static site.
+4. Enter `INITIAL_ADMIN_NAME`, `INITIAL_ADMIN_EMAIL`, and
+   `INITIAL_ADMIN_PASSWORD` in the Blueprint prompts. The password must be at
+   least 12 characters. Render generates `JWT_ACCESS_SECRET`. Do not put
+   secret values in Git.
+5. On each API deploy, Render runs `npm run db:deploy` before starting the
+   server. After its first successful deploy, it runs `npm run db:seed` to
+   create the initial administrator. The dashboard's `VITE_API_BASE_URL` is
+   linked to the deployed API URL.
+6. To enable file uploads, add `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
+   `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET_NAME` to the API service's Render
+   environment. These Cloudflare R2 settings are optional for other API
+   features. `R2_SIGNED_URL_TTL_SECONDS` defaults to 900.
+7. After deployment, verify the API at
+   `https://<api-service-host>/api/health`. For a Flutter web or mobile release,
+   provide the deployed API URL at build time with
+   `--dart-define=API_BASE_URL=https://<api-service-host>`.
+
+### Fix Render `package.json` ENOENT
+
+If Render looks for `/opt/render/project/src/package.json`, its API service is
+using the repository root instead of the `api` directory. In the API service's
+**Settings > Build & Deploy**, set:
+
+- **Root Directory:** `api`
+- **Build Command:** `npm ci && npm run db:generate`
+- **Pre-Deploy Command:** `npm run db:deploy`
+- **Start Command:** `npm start`
+
+Save the settings and redeploy. These are already specified in the root
+`render.yaml`; alternatively, commit and push that file, then sync/deploy the
+Blueprint so Render applies the configuration.
+
 ## Start the API
 
 Start PostgreSQL first. From the project folder, run these commands in a
