@@ -12,3 +12,5 @@ logs/
 # Operating system
 .DS_Store
 Thumbs.db
+# Locally stored uploads (used when R2 is not configured)
+storage/

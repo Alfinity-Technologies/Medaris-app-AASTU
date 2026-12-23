@@ -1,18 +1,12 @@
-const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const _months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
+import 'package:intl/intl.dart';
+
+String get _locale => Intl.defaultLocale ?? 'en';
+
+String _weekdayShort(int weekday) =>
+    DateFormat('EEE', _locale).dateSymbols.SHORTWEEKDAYS[weekday % 7];
+
+String _monthShort(int month) =>
+    DateFormat('MMM', _locale).dateSymbols.SHORTMONTHS[month - 1];
 
 String _two(int value) => value.toString().padLeft(2, '0');
 
@@ -55,20 +49,20 @@ String formatLocalTimeRange(DateTime start, DateTime end) =>
 
 String formatDate(DateTime value) {
   final local = value.toLocal();
-  return '${_weekdays[local.weekday - 1]}, ${local.day} ${_months[local.month - 1]} ${local.year}';
+  return '${_weekdayShort(local.weekday)}, ${local.day} ${_monthShort(local.month)} ${local.year}';
 }
 
 String formatDateOnly(DateTime value) =>
-    '${_weekdays[value.weekday - 1]}, ${value.day} ${_months[value.month - 1]} ${value.year}';
+    '${_weekdayShort(value.weekday)}, ${value.day} ${_monthShort(value.month)} ${value.year}';
 
 String formatShortDate(DateTime value) {
   final local = value.toLocal();
-  return '${local.day} ${_months[local.month - 1]}';
+  return '${local.day} ${_monthShort(local.month)}';
 }
 
-String formatWeekdayShort(DateTime value) => _weekdays[value.weekday - 1];
+String formatWeekdayShort(DateTime value) => _weekdayShort(value.weekday);
 
-String formatMonthShort(int month) => _months[month - 1];
+String formatMonthShort(int month) => _monthShort(month);
 
 String formatFileSize(int bytes) {
   if (bytes < 1024) return '$bytes B';

@@ -16,54 +16,70 @@ abstract final class AppTypography {
 }
 
 abstract final class AppTheme {
-  static ThemeData get light {
-    const colorScheme = ColorScheme.light(
-      primary: AppColors.green,
-      onPrimary: Colors.white,
-      secondary: AppColors.ochre,
-      onSecondary: AppColors.ink,
-      tertiary: AppColors.coral,
-      surface: AppColors.surface,
-      onSurface: AppColors.ink,
-      error: AppColors.error,
-      onError: Colors.white,
-    );
+  static ThemeData get light => _build(AppColors.light, Brightness.light);
+  static ThemeData get dark => _build(AppColors.dark, Brightness.dark);
+
+  static ThemeData _build(AppColorPalette palette, Brightness brightness) {
+    final colorScheme = brightness == Brightness.dark
+        ? ColorScheme.dark(
+            primary: palette.green,
+            onPrimary: palette.canvas,
+            secondary: palette.ochre,
+            onSecondary: palette.ink,
+            tertiary: palette.coral,
+            surface: palette.surface,
+            onSurface: palette.ink,
+            error: palette.error,
+            onError: palette.canvas,
+          )
+        : ColorScheme.light(
+            primary: palette.green,
+            onPrimary: Colors.white,
+            secondary: palette.ochre,
+            onSecondary: palette.ink,
+            tertiary: palette.coral,
+            surface: palette.surface,
+            onSurface: palette.ink,
+            error: palette.error,
+            onError: Colors.white,
+          );
 
     return ThemeData(
       useMaterial3: true,
+      brightness: brightness,
       fontFamily: 'Roboto',
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.canvas,
-      textTheme: const TextTheme(
+      scaffoldBackgroundColor: palette.canvas,
+      textTheme: TextTheme(
         headlineLarge: TextStyle(
-          color: AppColors.ink,
+          color: palette.ink,
           fontSize: AppTypography.mainTitle,
           fontWeight: FontWeight.w800,
           height: 1.12,
         ),
         headlineMedium: TextStyle(
-          color: AppColors.ink,
+          color: palette.ink,
           fontSize: AppTypography.greeting,
           fontWeight: FontWeight.w700,
           height: 1.2,
         ),
         titleLarge: TextStyle(
-          color: AppColors.ink,
+          color: palette.ink,
           fontSize: AppTypography.sectionHeading,
           fontWeight: FontWeight.w700,
         ),
         titleMedium: TextStyle(
-          color: AppColors.ink,
+          color: palette.ink,
           fontSize: AppTypography.cardTitle,
           fontWeight: FontWeight.w700,
         ),
         bodyLarge: TextStyle(
-          color: AppColors.ink,
+          color: palette.ink,
           fontSize: AppTypography.body,
           height: 1.5,
         ),
         bodyMedium: TextStyle(
-          color: AppColors.mutedInk,
+          color: palette.mutedInk,
           fontSize: AppTypography.supporting,
           height: 1.45,
         ),
@@ -72,22 +88,24 @@ abstract final class AppTheme {
           fontWeight: FontWeight.w600,
         ),
       ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.canvas,
-        foregroundColor: AppColors.ink,
+      appBarTheme: AppBarTheme(
+        backgroundColor: palette.canvas,
+        foregroundColor: palette.ink,
         centerTitle: false,
         elevation: 0,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: Colors.white,
+        backgroundColor: palette.surface,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: Colors.transparent,
         indicatorColor: Colors.transparent,
         elevation: 0,
         height: 76,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final color = states.contains(WidgetState.selected)
-              ? AppColors.greenDark
-              : AppColors.mutedInk;
+              ? palette.greenDark
+              : palette.mutedInk;
           return TextStyle(
             color: color,
             fontSize: AppTypography.navigation,
@@ -96,41 +114,41 @@ abstract final class AppTheme {
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final color = states.contains(WidgetState.selected)
-              ? AppColors.greenDark
-              : AppColors.mutedInk;
+              ? palette.greenDark
+              : palette.mutedInk;
           return IconThemeData(color: color, size: 26);
         }),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surface,
+        fillColor: palette.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: AppColors.line),
+          borderSide: BorderSide(color: palette.line),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: AppColors.line),
+          borderSide: BorderSide(color: palette.line),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: AppColors.green, width: 1.5),
+          borderSide: BorderSide(color: palette.green, width: 1.5),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           minimumSize: const Size.fromHeight(52),
-          backgroundColor: AppColors.green,
-          foregroundColor: Colors.white,
+          backgroundColor: palette.green,
+          foregroundColor: palette.canvas,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           textStyle: const TextStyle(
-          fontSize: AppTypography.button,
-          fontWeight: FontWeight.w600,
-        ),
+            fontSize: AppTypography.button,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );

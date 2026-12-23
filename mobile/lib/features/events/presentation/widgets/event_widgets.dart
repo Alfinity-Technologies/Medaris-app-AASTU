@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../domain/campus_event.dart';
 
 class EventTabs extends StatelessWidget {
@@ -13,11 +14,14 @@ class EventTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Row(
       children: [
         Expanded(
           child: EventTabButton(
-            label: upcomingSelected ? 'This Week' : 'This Week · Selected',
+            label: upcomingSelected
+                ? l10n.eventsThisWeek
+                : l10n.eventsThisWeekSelected,
             selected: !upcomingSelected,
             onPressed: () => context.go(AppRoutes.events),
           ),
@@ -25,7 +29,9 @@ class EventTabs extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: EventTabButton(
-            label: upcomingSelected ? 'Upcoming · Selected' : 'Upcoming',
+            label: upcomingSelected
+                ? l10n.eventsUpcomingSelected
+                : l10n.eventsUpcoming,
             selected: upcomingSelected,
             onPressed: () => context.go(AppRoutes.upcomingEvents),
           ),
@@ -56,7 +62,7 @@ class EventTabButton extends StatelessWidget {
               onPressed: onPressed,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.green,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.canvas,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -67,7 +73,7 @@ class EventTabButton extends StatelessWidget {
               onPressed: onPressed,
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.green,
-                side: const BorderSide(color: AppColors.green, width: 1.5),
+                side: BorderSide(color: AppColors.green, width: 1.5),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -86,8 +92,9 @@ class EventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Material(
-      color: const Color(0xFFF7F8F9),
+      color: AppColors.card,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -104,16 +111,15 @@ class EventCard extends StatelessWidget {
             children: [
               Text(
                 event.title,
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(
-                      fontSize: AppTypography.cardTitle,
-                      fontWeight: FontWeight.w700,
-                    ),
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontSize: AppTypography.cardTitle,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
                 '${event.date} · ${event.time}',
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.green,
                   fontSize: AppTypography.supporting,
                   fontWeight: FontWeight.w500,
@@ -121,8 +127,8 @@ class EventCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'Location: ${event.location}',
-                style: const TextStyle(
+                l10n.eventsLocationValue(event.location),
+                style: TextStyle(
                   color: AppColors.mutedInk,
                   fontSize: AppTypography.supporting,
                   fontWeight: FontWeight.w400,
@@ -130,8 +136,8 @@ class EventCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'Type: ${event.type}',
-                style: const TextStyle(
+                l10n.eventsTypeValue(event.type),
+                style: TextStyle(
                   color: AppColors.mutedInk,
                   fontSize: AppTypography.supporting,
                   fontWeight: FontWeight.w400,
@@ -170,7 +176,7 @@ class EventActionButton extends StatelessWidget {
               onPressed: onPressed,
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.green,
-                side: const BorderSide(color: AppColors.green, width: 1.5),
+                side: BorderSide(color: AppColors.green, width: 1.5),
                 shape: shape,
                 textStyle: const TextStyle(
                   fontSize: AppTypography.button,
@@ -183,7 +189,7 @@ class EventActionButton extends StatelessWidget {
               onPressed: onPressed,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.green,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.canvas,
                 shape: shape,
                 textStyle: const TextStyle(
                   fontSize: AppTypography.button,
@@ -213,7 +219,7 @@ class EventInfoRow extends StatelessWidget {
             width: 90,
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.mutedInk,
                 fontSize: AppTypography.supporting,
                 fontWeight: FontWeight.w400,
@@ -223,7 +229,7 @@ class EventInfoRow extends StatelessWidget {
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.ink,
                 fontSize: AppTypography.body,
                 fontWeight: FontWeight.w400,

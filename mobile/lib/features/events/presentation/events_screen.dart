@@ -6,6 +6,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../application/event_providers.dart';
 import '../domain/campus_event.dart';
 import 'widgets/event_widgets.dart';
@@ -15,6 +16,7 @@ class EventsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final events = ref.watch(eventsProvider);
 
     return SafeArea(
@@ -22,7 +24,7 @@ class EventsScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
         children: [
           Text(
-            'Mesjid events',
+            l10n.eventsTitle,
             style: Theme.of(context).textTheme.headlineLarge?.copyWith(
               color: AppColors.green,
               fontSize: AppTypography.mainTitle,
@@ -50,11 +52,12 @@ class _EventsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     if (events.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(vertical: 32),
         child: Text(
-          'No events published yet.',
+          l10n.eventsNone,
           textAlign: TextAlign.center,
           style: TextStyle(
             color: AppColors.mutedInk,
@@ -68,7 +71,7 @@ class _EventsList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${events.length} events · Tap a card to view Event Details.',
+          l10n.eventsCount(events.length),
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
             color: AppColors.mutedInk,
             fontSize: AppTypography.body,

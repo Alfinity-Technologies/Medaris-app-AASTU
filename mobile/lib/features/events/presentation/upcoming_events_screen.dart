@@ -6,6 +6,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../application/event_providers.dart';
 import 'widgets/event_widgets.dart';
 
@@ -14,6 +15,7 @@ class UpcomingEventsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final upcoming = ref.watch(upcomingEventsProvider);
 
     return SafeArea(
@@ -21,7 +23,7 @@ class UpcomingEventsScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
         children: [
           Text(
-            'Events — upcoming',
+            l10n.eventsUpcomingTitle,
             style: Theme.of(context).textTheme.headlineLarge?.copyWith(
               color: AppColors.green,
               fontSize: AppTypography.mainTitle,
@@ -43,7 +45,7 @@ class UpcomingEventsScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${events.length} upcoming events · After today.',
+                    l10n.eventsUpcomingCount(events.length),
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       color: AppColors.mutedInk,
                       fontSize: AppTypography.body,
@@ -65,12 +67,12 @@ class UpcomingEventsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 20),
           EventActionButton(
-            label: 'View This Week → Events',
+            label: l10n.eventsViewThisWeek,
             onPressed: () => context.go(AppRoutes.events),
           ),
           const SizedBox(height: 12),
           EventActionButton(
-            label: 'Refresh upcoming events',
+            label: l10n.eventsRefreshUpcoming,
             outlined: true,
             onPressed: () => ref.invalidate(upcomingEventsProvider),
           ),
@@ -85,24 +87,21 @@ class _NoUpcomingEvents extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(24, 34, 24, 30),
       decoration: BoxDecoration(
-        color: const Color(0xFFF7F8F9),
+        color: AppColors.card,
         border: Border.all(color: AppColors.line),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
         children: [
-          const Icon(
-            Icons.event_busy_outlined,
-            size: 52,
-            color: AppColors.mutedInk,
-          ),
+          Icon(Icons.event_busy_outlined, size: 52, color: AppColors.mutedInk),
           const SizedBox(height: 24),
           Text(
-            'No upcoming events yet',
+            l10n.eventsNoUpcoming,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
               fontSize: AppTypography.sectionHeading,
@@ -110,8 +109,8 @@ class _NoUpcomingEvents extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          const Text(
-            'There are no published events after today. Check this week\'s events, or refresh later for campus updates.',
+          Text(
+            l10n.eventsNoUpcomingBody,
             textAlign: TextAlign.center,
             style: TextStyle(
               color: AppColors.mutedInk,

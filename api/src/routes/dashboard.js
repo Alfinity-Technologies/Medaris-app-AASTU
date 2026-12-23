@@ -39,7 +39,7 @@ router.get('/', async (req, res, next) => {
         take: 5,
       }),
       prisma.event.findMany({
-        where: { publicationStatus: 'PUBLISHED', startsAt: { gte: new Date() } },
+        where: { publicationStatus: 'PUBLISHED', endsAt: { gte: new Date() } },
         orderBy: [{ startsAt: 'asc' }],
         take: 5,
       }),
@@ -61,6 +61,14 @@ router.get('/', async (req, res, next) => {
       }),
     ]);
 
+    const recentEvents = events.length
+      ? []
+      : await prisma.event.findMany({
+          where: { publicationStatus: 'PUBLISHED' },
+          orderBy: [{ startsAt: 'desc' }],
+          take: 3,
+        });
+
     let unreadNotificationCount = 0;
 
     if (installation) {
@@ -79,6 +87,7 @@ router.get('/', async (req, res, next) => {
         latestAnnouncements: jsonSafe(announcements),
         upcomingQiratSessions: jsonSafe(sessions),
         upcomingEvents: jsonSafe(events),
+        recentEvents: jsonSafe(recentEvents),
         unreadNotificationCount,
         currentKitab: jsonSafe(currentKitab),
         relevantLearningMaterials: jsonSafe(previousKitabs),

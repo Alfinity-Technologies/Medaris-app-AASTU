@@ -104,6 +104,17 @@ router.get('/:id/url', async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'File not found or unavailable.' });
     }
 
+    if (!r2.isConfigured()) {
+      const base = `${req.protocol}://${req.get('host')}`;
+      return res.json({
+        success: true,
+        data: {
+          url: `${base}/api/materials/${file.id}/download?view=true`,
+          expiresIn: null,
+        },
+      });
+    }
+
     const url = await r2.downloadUrl(file.storageKey);
     return res.json({ success: true, data: { url, expiresIn: Number(process.env.R2_SIGNED_URL_TTL_SECONDS || 900) } });
   } catch (error) {
@@ -135,10 +146,6 @@ router.post('/:kitabId/:role', requireAdmin, upload.single('file'), async (req, 
       if (existingPdf) {
         return res.status(409).json({ success: false, message: 'A PDF already exists. Replace or delete it before uploading another.' });
       }
-    }
-
-    if (!r2.isConfigured()) {
-      return res.status(503).json({ success: false, message: 'Cloudflare R2 storage is not configured.' });
     }
 
     const key = r2.storageKey(`qirat/${role.toLowerCase()}`, kitab.id, req.file.originalname);
@@ -209,10 +216,6 @@ router.put('/:id', requireAdmin, upload.single('file'), async (req, res, next) =
     const validationError = validateUpload(req.file, existing.fileRole);
     if (validationError) {
       return res.status(400).json({ success: false, message: validationError });
-    }
-
-    if (!r2.isConfigured()) {
-      return res.status(503).json({ success: false, message: 'Cloudflare R2 storage is not configured.' });
     }
 
     const newKey = r2.storageKey(`qirat/${existing.fileRole.toLowerCase()}`, existing.kitabId, req.file.originalname);
