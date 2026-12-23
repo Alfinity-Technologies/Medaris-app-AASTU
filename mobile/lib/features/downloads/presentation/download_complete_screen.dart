@@ -3,10 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/utils/link_launcher.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../kitabs/application/kitab_providers.dart';
 import '../../kitabs/domain/kitab.dart';
 
@@ -27,14 +29,16 @@ class DownloadCompleteScreen extends ConsumerWidget {
       await openExternalUrl(url);
     } catch (error) {
       if (!context.mounted) return;
+      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not open file: $error')),
+        SnackBar(content: Text(l10n.downloadOpenFailed('$error'))),
       );
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final primary = Theme.of(context).colorScheme.primary;
     final id = kitabId;
 
@@ -55,7 +59,7 @@ class DownloadCompleteScreen extends ConsumerWidget {
                   children: [
                     Icon(Icons.chevron_left, size: 24, color: primary),
                     Text(
-                      'Kitab Details',
+                      l10n.audioKitabDetails,
                       style: TextStyle(
                         color: primary,
                         fontSize: AppTypography.supporting,
@@ -67,7 +71,7 @@ class DownloadCompleteScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'Material download',
+                l10n.downloadMaterial,
                 style:
                     Theme.of(context).textTheme.displayLarge?.copyWith(
                       fontSize: AppTypography.mainTitle,
@@ -82,7 +86,7 @@ class DownloadCompleteScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 32),
               if (id == null)
-                const Text('No kitab selected.')
+                Text(l10n.downloadNoKitab)
               else
                 AsyncView(
                   value: ref.watch(kitabByIdProvider(id)),
@@ -99,25 +103,23 @@ class DownloadCompleteScreen extends ConsumerWidget {
                             vertical: 20,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF0F7F2),
-                            border: Border.all(
-                              color: const Color(0xFF55B875),
-                            ),
+                            color: AppColors.greenWash,
+                            border: Border.all(color: AppColors.green),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.download_done_outlined,
                                 size: 34,
-                                color: Color(0xFF37A65A),
+                                color: AppColors.green,
                               ),
                               const SizedBox(width: 14),
                               Expanded(
                                 child: Text(
                                   file == null
-                                      ? 'No PDF is available for this kitab'
-                                      : 'Ready — tap below to open the PDF',
+                                      ? l10n.downloadNoPdf
+                                      : l10n.downloadReady,
                                   style: TextStyle(
                                     color: primary,
                                     fontSize: AppTypography.cardTitle,
@@ -133,10 +135,8 @@ class DownloadCompleteScreen extends ConsumerWidget {
                           width: double.infinity,
                           padding: const EdgeInsets.all(20),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8F9FA),
-                            border: Border.all(
-                              color: const Color(0xFFE1E5E8),
-                            ),
+                            color: AppColors.card,
+                            border: Border.all(color: AppColors.line),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Column(
@@ -150,8 +150,8 @@ class DownloadCompleteScreen extends ConsumerWidget {
                               const SizedBox(height: 22),
                               Text(
                                 kitab.title,
-                                style: const TextStyle(
-                                  color: Color(0xFF1B1F1B),
+                                style: TextStyle(
+                                  color: AppColors.ink,
                                   fontSize: AppTypography.cardTitle,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -159,10 +159,13 @@ class DownloadCompleteScreen extends ConsumerWidget {
                               const SizedBox(height: 14),
                               Text(
                                 file == null
-                                    ? 'PDF not uploaded'
-                                    : '${file.fileName} · ${formatFileSize(file.fileSizeBytes)}',
-                                style: const TextStyle(
-                                  color: Color(0xFF7D858B),
+                                    ? l10n.downloadPdfNotUploaded
+                                    : l10n.downloadFileMeta(
+                                        file.fileName,
+                                        formatFileSize(file.fileSizeBytes),
+                                      ),
+                                style: TextStyle(
+                                  color: AppColors.mutedInk,
                                   fontSize: AppTypography.supporting,
                                   fontWeight: FontWeight.w400,
                                 ),
@@ -171,8 +174,8 @@ class DownloadCompleteScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 28),
-                        const Text(
-                          'The file is streamed securely from the Medaris server.',
+                        Text(
+                          l10n.downloadStreamed,
                           style: TextStyle(
                             color: Color(0xFF7D858B),
                             fontSize: AppTypography.body,
@@ -181,13 +184,13 @@ class DownloadCompleteScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 30),
                         _DownloadCompleteButton(
-                          label: 'Open PDF → PDF Reader',
+                          label: l10n.downloadOpenPdfReader,
                           primary: true,
                           onTap: () => _open(context, ref, file),
                         ),
                         const SizedBox(height: 14),
                         _DownloadCompleteButton(
-                          label: 'Done → Kitab Details',
+                          label: l10n.downloadDone,
                           primary: false,
                           onTap: () => context.go(AppRoutes.readerFor(id)),
                         ),
@@ -233,7 +236,7 @@ class _DownloadCompleteButton extends StatelessWidget {
         height: 64,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: primary ? color : Colors.white,
+          color: primary ? color : AppColors.surface,
           border: primary ? null : Border.all(color: color, width: 2),
           borderRadius: BorderRadius.circular(16),
         ),
@@ -241,7 +244,7 @@ class _DownloadCompleteButton extends StatelessWidget {
           label,
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: primary ? Colors.white : color,
+            color: primary ? AppColors.canvas : color,
             fontSize: AppTypography.button,
             fontWeight: FontWeight.w600,
           ),

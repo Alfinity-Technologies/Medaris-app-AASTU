@@ -1,4 +1,6 @@
 const crypto = require('crypto');
+const fs = require('fs/promises');
+const path = require('path');
 
 const {
   S3Client,
@@ -64,6 +66,21 @@ function signedUrlTtl(expiresIn) {
   return ttl;
 }
 
+function localStorageRoot() {
+  return path.resolve(
+    process.env.LOCAL_STORAGE_DIR || path.join(__dirname, '..', '..', 'storage'),
+  );
+}
+
+function localPath(key) {
+  const root = localStorageRoot();
+  const target = path.resolve(root, key);
+  if (target !== root && !target.startsWith(root + path.sep)) {
+    throw new Error('Invalid storage key.');
+  }
+  return target;
+}
+
 function safeName(fileName) {
   return String(fileName || 'file')
     .normalize('NFKC')
@@ -85,6 +102,13 @@ async function checkConnection() {
 }
 
 async function putFile({ key, body, mimeType, contentLength }) {
+  if (!isConfigured()) {
+    const target = localPath(key);
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    await fs.writeFile(target, body);
+    return;
+  }
+
   await client().send(new PutObjectCommand({
     Bucket: bucket(),
     Key: key,
@@ -95,6 +119,11 @@ async function putFile({ key, body, mimeType, contentLength }) {
 }
 
 async function deleteFile(key) {
+  if (!isConfigured()) {
+    await fs.rm(localPath(key), { force: true });
+    return;
+  }
+
   await client().send(new DeleteObjectCommand({
     Bucket: bucket(),
     Key: key,
@@ -102,6 +131,11 @@ async function deleteFile(key) {
 }
 
 async function headFile(key) {
+  if (!isConfigured()) {
+    await fs.access(localPath(key));
+    return;
+  }
+
   await client().send(new HeadObjectCommand({
     Bucket: bucket(),
     Key: key,
@@ -109,6 +143,10 @@ async function headFile(key) {
 }
 
 async function downloadUrl(key, expiresIn) {
+  if (!isConfigured()) {
+    throw new Error('Signed download URLs require Cloudflare R2.');
+  }
+
   return getSignedUrl(client(), new GetObjectCommand({
     Bucket: bucket(),
     Key: key,
@@ -116,6 +154,15 @@ async function downloadUrl(key, expiresIn) {
 }
 
 async function getObject(key) {
+  if (!isConfigured()) {
+    const body = await fs.readFile(localPath(key));
+    return {
+      body,
+      mimeType: 'application/octet-stream',
+      contentLength: body.length,
+    };
+  }
+
   const result = await client().send(new GetObjectCommand({
     Bucket: bucket(),
     Key: key,

@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../application/schedule_providers.dart';
 import '../domain/qirat_session.dart';
 
@@ -44,6 +45,7 @@ class _WeeklyQiratScheduleScreenState
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final primary = Theme.of(context).colorScheme.primary;
     final weekStart = _weekStart;
     final weekEnd = weekStart.add(const Duration(days: 6));
@@ -76,7 +78,7 @@ class _WeeklyQiratScheduleScreenState
             ),
             const SizedBox(height: 12),
             Text(
-              'Weekly Qirat schedule',
+              l10n.scheduleTitle,
               style:
                   Theme.of(context).textTheme.displayLarge?.copyWith(
                     fontSize: AppTypography.mainTitle,
@@ -92,8 +94,8 @@ class _WeeklyQiratScheduleScreenState
             const SizedBox(height: 36),
             Text(
               _weekLabel(weekStart, weekEnd),
-              style: const TextStyle(
-                color: Color(0xFF1B1F1B),
+              style: TextStyle(
+                color: AppColors.ink,
                 fontSize: AppTypography.sectionHeading,
                 fontWeight: FontWeight.w700,
               ),
@@ -108,8 +110,8 @@ class _WeeklyQiratScheduleScreenState
                     _selectedDay = null;
                   }),
                   style: TextButton.styleFrom(foregroundColor: primary),
-                  child: const Text(
-                    '< Previous week',
+                  child: Text(
+                    l10n.schedulePreviousWeek,
                     style: TextStyle(
                       fontSize: AppTypography.button,
                       fontWeight: FontWeight.w600,
@@ -122,8 +124,8 @@ class _WeeklyQiratScheduleScreenState
                     _selectedDay = null;
                   }),
                   style: TextButton.styleFrom(foregroundColor: primary),
-                  child: const Text(
-                    'Next week >',
+                  child: Text(
+                    l10n.scheduleNextWeek,
                     style: TextStyle(
                       fontSize: AppTypography.button,
                       fontWeight: FontWeight.w600,
@@ -149,13 +151,11 @@ class _WeeklyQiratScheduleScreenState
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          color: isSelected
-                              ? primary
-                              : const Color(0xFFF8F9FA),
+                          color: isSelected ? primary : AppColors.card,
                           border: Border.all(
                             color: isSelected
                                 ? primary
-                                : const Color(0xFFE1E5E8),
+                                : AppColors.line,
                           ),
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -165,8 +165,8 @@ class _WeeklyQiratScheduleScreenState
                               formatWeekdayShort(date),
                               style: TextStyle(
                                 color: isSelected
-                                    ? Colors.white
-                                    : const Color(0xFF7D858B),
+                                    ? AppColors.canvas
+                                    : AppColors.mutedInk,
                                 fontSize: AppTypography.metadata,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -176,8 +176,8 @@ class _WeeklyQiratScheduleScreenState
                               '${date.day}',
                               style: TextStyle(
                                 color: isSelected
-                                    ? Colors.white
-                                    : const Color(0xFF1B1F1B),
+                                    ? AppColors.canvas
+                                    : AppColors.ink,
                                 fontSize: AppTypography.cardTitle,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -227,11 +227,11 @@ class _WeeklyQiratScheduleScreenState
               children: [
                 Icon(Icons.info_outline, color: primary, size: 22),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Schedule is updated by the Qirat program team.',
+                    l10n.scheduleUpdatedBy,
                     style: TextStyle(
-                      color: Color(0xFF7D858B),
+                      color: AppColors.mutedInk,
                       fontSize: AppTypography.metadata,
                       fontWeight: FontWeight.w500,
                     ),
@@ -253,18 +253,19 @@ class _EmptySchedule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8F9FA),
-        border: Border.all(color: const Color(0xFFE1E5E8)),
+        color: AppColors.card,
+        border: Border.all(color: AppColors.line),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Text(
-        'No Qirat classes scheduled for ${formatWeekdayShort(date)}.',
-        style: const TextStyle(
-          color: Color(0xFF7D858B),
+        l10n.scheduleNoClasses(formatWeekdayShort(date)),
+        style: TextStyle(
+          color: AppColors.mutedInk,
           fontSize: AppTypography.supporting,
         ),
       ),
@@ -273,16 +274,14 @@ class _EmptySchedule extends StatelessWidget {
 }
 
 class _QiratScheduleClassCard extends StatelessWidget {
-  const _QiratScheduleClassCard({
-    required this.session,
-    required this.primary,
-  });
+  const _QiratScheduleClassCard({required this.session, required this.primary});
 
   final QiratSession session;
   final Color primary;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final date = session.lessonDate;
     final highlighted = session.status == 'SCHEDULED';
 
@@ -290,8 +289,8 @@ class _QiratScheduleClassCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: highlighted ? const Color(0xFFF0F7F2) : const Color(0xFFF8F9FA),
-        border: Border.all(color: const Color(0xFFE1E5E8)),
+        color: highlighted ? AppColors.greenWash : AppColors.card,
+        border: Border.all(color: AppColors.line),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -308,8 +307,8 @@ class _QiratScheduleClassCard extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             session.title,
-            style: const TextStyle(
-              color: Color(0xFF1B1F1B),
+            style: TextStyle(
+              color: AppColors.ink,
               fontSize: AppTypography.cardTitle,
               fontWeight: FontWeight.w700,
             ),
@@ -317,8 +316,8 @@ class _QiratScheduleClassCard extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             session.location,
-            style: const TextStyle(
-              color: Color(0xFF7D858B),
+            style: TextStyle(
+              color: AppColors.mutedInk,
               fontSize: AppTypography.supporting,
               fontWeight: FontWeight.w400,
             ),
@@ -326,8 +325,8 @@ class _QiratScheduleClassCard extends StatelessWidget {
           if (session.status != 'SCHEDULED') ...[
             const SizedBox(height: 10),
             Text(
-              'Status: ${session.status.toLowerCase()}',
-              style: const TextStyle(
+              l10n.scheduleStatus(session.status.toLowerCase()),
+              style: TextStyle(
                 color: AppColors.mutedInk,
                 fontSize: AppTypography.metadata,
                 fontWeight: FontWeight.w500,

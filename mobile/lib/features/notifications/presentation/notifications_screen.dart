@@ -5,6 +5,7 @@ import '../../../core/network/api_session.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../application/notification_providers.dart';
 import '../data/notifications_repository.dart';
 import '../domain/app_notification.dart';
@@ -38,9 +39,10 @@ class NotificationsScreen extends ConsumerWidget {
       ref.invalidate(unreadNotificationCountProvider);
     } catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Could not update: $error')));
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.notificationsUpdateFailed('$error'))),
+      );
     }
   }
 
@@ -52,14 +54,16 @@ class NotificationsScreen extends ConsumerWidget {
       ref.invalidate(unreadNotificationCountProvider);
     } catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Could not update: $error')));
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.notificationsUpdateFailed('$error'))),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final notifications = ref.watch(notificationsProvider);
 
     return SafeArea(
@@ -70,7 +74,7 @@ class NotificationsScreen extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Notifications',
+                  l10n.notificationsTitle,
                   style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                     color: AppColors.green,
                     fontSize: AppTypography.mainTitle,
@@ -80,10 +84,8 @@ class NotificationsScreen extends ConsumerWidget {
               ),
               TextButton(
                 onPressed: () => _markAllRead(context, ref),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.green,
-                ),
-                child: const Text('Mark all read'),
+                style: TextButton.styleFrom(foregroundColor: AppColors.green),
+                child: Text(l10n.notificationsMarkAllRead),
               ),
             ],
           ),
@@ -93,10 +95,10 @@ class NotificationsScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(notificationsProvider),
             builder: (items) {
               if (items.isEmpty) {
-                return const Padding(
+                return Padding(
                   padding: EdgeInsets.symmetric(vertical: 48),
                   child: Text(
-                    'No notifications yet.',
+                    l10n.notificationsNone,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: AppColors.mutedInk,
@@ -138,6 +140,7 @@ class _NotificationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final unread = !notification.isRead;
 
     return Container(
@@ -145,7 +148,7 @@ class _NotificationCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: unread ? const Color(0xFFF0F7F2) : const Color(0xFFF7F8F9),
+        color: unread ? AppColors.greenWash : AppColors.card,
         border: Border.all(
           color: unread ? AppColors.green : AppColors.line,
           width: unread ? 1.5 : 1,
@@ -173,7 +176,7 @@ class _NotificationCard extends StatelessWidget {
                 Container(
                   width: 9,
                   height: 9,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.green,
                     shape: BoxShape.circle,
                   ),
@@ -183,7 +186,7 @@ class _NotificationCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             notification.body,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.ink,
               fontSize: AppTypography.body,
               height: 1.4,
@@ -195,7 +198,7 @@ class _NotificationCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   '${notification.notificationType} · ${notification.displayDate}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.mutedInk,
                     fontSize: AppTypography.metadata,
                     fontWeight: FontWeight.w500,
@@ -211,7 +214,9 @@ class _NotificationCard extends StatelessWidget {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: Text(
-                  notification.isRead ? 'Mark unread' : 'Mark read',
+                  notification.isRead
+                      ? l10n.notificationsMarkUnread
+                      : l10n.notificationsMarkRead,
                   style: const TextStyle(
                     fontSize: AppTypography.metadata,
                     fontWeight: FontWeight.w600,

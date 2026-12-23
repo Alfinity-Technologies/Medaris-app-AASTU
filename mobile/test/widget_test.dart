@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' as material_ui;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:medersa_app/app.dart';
 import 'package:medersa_app/features/announcements/application/announcement_providers.dart';
@@ -105,18 +107,24 @@ final _overrides = [
 ];
 
 void main() {
-  testWidgets('starts with the four-tab app shell', (tester) async {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('shows the splash before opening the four-tab app shell', (
+    tester,
+  ) async {
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: _overrides,
-        child: const CampusMedresaApp(),
-      ),
+      ProviderScope(overrides: _overrides, child: const CampusMedresaApp()),
     );
 
-    expect(find.text('Campus Medresa App'), findsOneWidget);
-    await tester.tap(find.text('Get Started'));
+    expect(find.text('AASTU Medresa'), findsOneWidget);
+    expect(find.text('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
 
+    expect(find.text('AASTU Medresa'), findsOneWidget);
+    expect(find.text('AASTU Muslim Students Association'), findsOneWidget);
+    expect(find.text('Dear Amina Yusuf'), findsOneWidget);
+    expect(find.text('Tuhfat al-Atfal'), findsOneWidget);
     expect(find.text('Home'), findsWidgets);
     expect(find.text('Qirat'), findsOneWidget);
     expect(find.text('Events'), findsWidgets);
@@ -136,25 +144,22 @@ void main() {
   testWidgets('shows profile validation when display name is empty', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: _overrides,
-        child: const CampusMedresaApp(),
-      ),
-    );
-
-    await tester.tap(find.text('Get Started'));
-    await tester.pumpAndSettle();
+    _useTallViewport(tester);
+    await _openHome(tester);
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();
 
     expect(find.text('Profile and Settings'), findsOneWidget);
 
+    await tester.tap(find.text('Display Name'));
+    await tester.pumpAndSettle();
     final nameField = find.byType(EditableText);
     await tester.enterText(nameField, '');
-    await tester.ensureVisible(find.text('Save changes'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Save changes'));
+    await tester.pump();
+    final saveButton = tester.widget<material_ui.ElevatedButton>(
+      find.byKey(const Key('save-profile-button')),
+    );
+    saveButton.onPressed!();
     await tester.pumpAndSettle();
 
     expect(find.text('Changes not saved'), findsOneWidget);
@@ -163,24 +168,68 @@ void main() {
   });
 
   testWidgets('shows the Qirat materials screen', (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: _overrides,
-        child: const CampusMedresaApp(),
-      ),
-    );
-
-    await tester.tap(find.text('Get Started'));
-    await tester.pumpAndSettle();
+    await _openHome(tester);
     await tester.tap(find.text('Qirat'));
     await tester.pumpAndSettle();
 
     expect(find.text('Qirat materials'), findsOneWidget);
     expect(find.text('Tuhfat al-Atfal'), findsOneWidget);
-    expect(find.text('Open PDF'), findsOneWidget);
-    expect(find.text('Listen to Audio'), findsOneWidget);
-    expect(find.text('Previous kitabs'), findsOneWidget);
+    expect(find.text('Search for a kitab...'), findsOneWidget);
     expect(find.text('Qirat announcements'), findsOneWidget);
+    expect(find.text('View All'), findsOneWidget);
     expect(find.textContaining('View weekly schedule'), findsOneWidget);
   });
+
+  testWidgets('toggles and saves night mode from Profile settings', (
+    tester,
+  ) async {
+    _useTallViewport(tester);
+    await _openHome(tester);
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Night mode'));
+
+    final nightModeSwitch = find.byKey(const Key('night-mode-switch'));
+    await tester.tap(nightModeSwitch);
+    await tester.pumpAndSettle();
+
+    expect(
+      material_ui.Theme.of(tester.element(nightModeSwitch)).brightness,
+      Brightness.dark,
+    );
+    await tester.tap(find.text('Home').last);
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName == 'assets/background.png',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate((widget) => widget is ColorFiltered),
+      findsWidgets,
+    );
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getBool('night_mode_enabled'), isTrue);
+  });
+}
+
+Future<void> _openHome(WidgetTester tester) async {
+  await tester.pumpWidget(
+    ProviderScope(overrides: _overrides, child: const CampusMedresaApp()),
+  );
+  await tester.pump(const Duration(seconds: 4));
+  await tester.pumpAndSettle();
+}
+
+void _useTallViewport(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 1000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
 }

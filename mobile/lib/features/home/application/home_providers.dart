@@ -14,11 +14,13 @@ class HomeDashboard {
     required this.unreadNotificationCount,
     required this.currentKitab,
     required this.relevantLearningMaterials,
+    this.recentEvents = const [],
   });
 
   final List<Announcement> latestAnnouncements;
   final List<QiratSession> upcomingQiratSessions;
   final List<CampusEvent> upcomingEvents;
+  final List<CampusEvent> recentEvents;
   final int unreadNotificationCount;
   final Kitab? currentKitab;
   final List<Kitab> relevantLearningMaterials;
@@ -50,6 +52,7 @@ final homeDashboardProvider = FutureProvider<HomeDashboard>((ref) async {
       QiratSession.fromJson,
     ),
     upcomingEvents: parseList('upcomingEvents', CampusEvent.fromJson),
+    recentEvents: parseList('recentEvents', CampusEvent.fromJson),
     unreadNotificationCount:
         (data['unreadNotificationCount'] as num?)?.toInt() ?? 0,
     currentKitab: currentKitab is Map<String, dynamic>

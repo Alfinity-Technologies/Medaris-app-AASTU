@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/utils/link_launcher.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../kitabs/application/kitab_providers.dart';
 import '../../kitabs/domain/kitab.dart';
 import 'widgets/qirat_detail_widgets.dart';
@@ -19,6 +20,7 @@ class QiratDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final id = kitabId;
 
     return SafeArea(
@@ -32,13 +34,9 @@ class QiratDetailScreen extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
-                    Icons.chevron_left,
-                    size: 24,
-                    color: Color(0xFF1E5B4C),
-                  ),
+                  Icon(Icons.chevron_left, size: 24, color: AppColors.green),
                   Text(
-                    'Qirat',
+                    l10n.qirat,
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.primary,
                       fontSize: AppTypography.supporting,
@@ -54,7 +52,7 @@ class QiratDetailScreen extends ConsumerWidget {
                 value: ref.watch(currentKitabProvider),
                 onRetry: () => ref.invalidate(currentKitabProvider),
                 builder: (kitab) => kitab == null
-                    ? const Text('No current kitab is published.')
+                    ? Text(l10n.qiratNoCurrentKitab)
                     : _KitabDetails(kitab: kitab),
               )
             else
@@ -85,8 +83,9 @@ class _KitabDetails extends ConsumerWidget {
       await openExternalUrl(url);
     } catch (error) {
       if (context.mounted) {
+        final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not open file: $error')),
+          SnackBar(content: Text(l10n.downloadOpenFailed('$error'))),
         );
       }
     }
@@ -94,6 +93,7 @@ class _KitabDetails extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final pdf = kitab.pdf;
     final audioFiles = kitab.audioFiles;
 
@@ -106,20 +106,19 @@ class _KitabDetails extends ConsumerWidget {
               Theme.of(context).textTheme.displayLarge?.copyWith(
                 fontSize: AppTypography.cardTitle,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF1B1F1B),
+                color: AppColors.ink,
               ) ??
-              const TextStyle(
+              TextStyle(
                 fontSize: AppTypography.cardTitle,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1B1F1B),
+                color: AppColors.ink,
               ),
         ),
         const SizedBox(height: 18),
         Text(
-          kitab.description ??
-              '${kitab.category} material from the Qirat program.',
-          style: const TextStyle(
-            color: Color(0xFF1B1F1B),
+          kitab.description ?? l10n.qiratMaterialFrom(kitab.category),
+          style: TextStyle(
+            color: AppColors.ink,
             fontSize: AppTypography.body,
             fontWeight: FontWeight.w400,
             height: 1.35,
@@ -130,24 +129,23 @@ class _KitabDetails extends ConsumerWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: 34),
           decoration: BoxDecoration(
-            color: const Color(0xFFEAEDEB),
+            color: AppColors.card,
             borderRadius: BorderRadius.circular(18),
           ),
           child: Column(
             children: [
-              const Icon(
-                Icons.article_outlined,
-                size: 40,
-                color: Color(0xFF8A8F8A),
-              ),
+              Icon(Icons.article_outlined, size: 40, color: AppColors.mutedInk),
               const SizedBox(height: 18),
               Text(
                 pdf == null
-                    ? 'No PDF uploaded for this kitab'
-                    : '${pdf.fileName} · ${formatFileSize(pdf.fileSizeBytes)}',
+                    ? l10n.qiratNoPdfUploaded
+                    : l10n.downloadFileMeta(
+                        pdf.fileName,
+                        formatFileSize(pdf.fileSizeBytes),
+                      ),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Color(0xFF1B1F1B),
+                style: TextStyle(
+                  color: AppColors.ink,
                   fontSize: AppTypography.supporting,
                   fontWeight: FontWeight.w500,
                 ),
@@ -160,16 +158,14 @@ class _KitabDetails extends ConsumerWidget {
           children: [
             Expanded(
               child: QiratPrimaryButton(
-                label: 'View PDF',
-                onTap: pdf == null
-                    ? () {}
-                    : () => _openFile(context, ref, pdf),
+                label: l10n.qiratViewPdf,
+                onTap: pdf == null ? () {} : () => _openFile(context, ref, pdf),
               ),
             ),
             const SizedBox(width: 18),
             Expanded(
               child: QiratSecondaryButton(
-                label: 'Download PDF',
+                label: l10n.qiratDownloadPdf,
                 onTap: pdf == null
                     ? () {}
                     : () => context.go(
@@ -184,33 +180,33 @@ class _KitabDetails extends ConsumerWidget {
         ),
         const SizedBox(height: 32),
         Text(
-          'Audio tracks',
+          l10n.qiratAudioTracks,
           style:
               Theme.of(context).textTheme.displayLarge?.copyWith(
                 fontSize: AppTypography.sectionHeading,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF1B1F1B),
+                color: AppColors.ink,
               ) ??
-              const TextStyle(
+              TextStyle(
                 fontSize: AppTypography.sectionHeading,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1B1F1B),
+                color: AppColors.ink,
               ),
         ),
         const SizedBox(height: 18),
         if (audioFiles.isEmpty)
-          const Text(
-            'No audio tracks uploaded for this kitab.',
+          Text(
+            l10n.qiratNoAudioTracks,
             style: TextStyle(
               color: AppColors.mutedInk,
               fontSize: AppTypography.supporting,
             ),
           )
         else ...[
-          const Text(
-            'Play opens Audio Player',
+          Text(
+            l10n.qiratPlayOpensPlayer,
             style: TextStyle(
-              color: Color(0xFF1B1F1B),
+              color: AppColors.ink,
               fontSize: AppTypography.supporting,
               fontWeight: FontWeight.w500,
             ),
@@ -220,7 +216,7 @@ class _KitabDetails extends ConsumerWidget {
             QiratAudioTrackRow(
               title: file.trackNumber == null
                   ? file.fileName
-                  : 'Lesson ${file.trackNumber.toString().padLeft(2, '0')} — ${file.fileName}',
+                  : '${l10n.qiratLesson(file.trackNumber.toString().padLeft(2, '0'))} — ${file.fileName}',
               details: file.details,
               onPlay: () => context.go(
                 AppRoutes.audioFor(kitabId: kitab.id, fileId: file.id),

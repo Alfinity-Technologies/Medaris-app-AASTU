@@ -5,97 +5,222 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/async_view.dart';
+import '../../../core/widgets/app_feedback.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../announcements/application/announcement_providers.dart';
 import '../../kitabs/application/kitab_providers.dart';
 import '../../kitabs/domain/kitab.dart';
 
-class QiratScreen extends ConsumerWidget {
+class QiratScreen extends ConsumerStatefulWidget {
   const QiratScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final primary = Theme.of(context).colorScheme.primary;
+  ConsumerState<QiratScreen> createState() => _QiratScreenState();
+}
+
+class _QiratScreenState extends ConsumerState<QiratScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+  String? _category;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final current = ref.watch(currentKitabProvider);
     final previous = ref.watch(previousKitabsProvider);
     final announcements = ref.watch(latestAnnouncementsProvider);
 
+    final kitabs = <Kitab>[
+      if (current.value != null) current.value!,
+      ...previous.value ?? const <Kitab>[],
+    ];
+    final categories = kitabs.map((kitab) => kitab.category).toSet().toList()
+      ..sort();
+
+    final query = _query.trim().toLowerCase();
+    final filtered = kitabs.where((kitab) {
+      final matchesQuery =
+          query.isEmpty ||
+          kitab.title.toLowerCase().contains(query) ||
+          (kitab.description ?? '').toLowerCase().contains(query) ||
+          kitab.category.toLowerCase().contains(query);
+      final matchesCategory = _category == null || kitab.category == _category;
+      return matchesQuery && matchesCategory;
+    }).toList();
+
+    final isLoading = current.isLoading || previous.isLoading;
+    final hasError = current.hasError || previous.hasError;
+
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(11, 24, 11, 20),
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Qirat materials',
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: primary,
+              l10n.qiratMaterialsTitle,
+              style: TextStyle(
+                color: AppColors.green,
                 fontSize: AppTypography.mainTitle,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: 13),
-            AsyncView(
-              value: current,
-              onRetry: () => ref.invalidate(currentKitabProvider),
-              builder: (kitab) => kitab == null
-                  ? const _EmptyCard(message: 'No current kitab is published.')
-                  : _CurrentKitabCard(kitab: kitab),
-            ),
-            const SizedBox(height: 11),
-            const _SectionHeading('Previous kitabs'),
-            const SizedBox(height: 6),
-            AsyncView(
-              value: previous,
-              onRetry: () => ref.invalidate(previousKitabsProvider),
-              builder: (kitabs) => kitabs.isEmpty
-                  ? const _EmptyCard(message: 'No previous kitabs yet.')
-                  : Column(
-                      children: [
-                        for (final kitab in kitabs)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: _PreviousKitabCard(kitab: kitab),
-                          ),
-                      ],
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (value) => setState(() => _query = value),
+                    decoration: InputDecoration(
+                      hintText: l10n.qiratSearchHint,
+                      prefixIcon: Icon(
+                        Icons.search_rounded,
+                        color: AppColors.mutedInk,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
                     ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                PopupMenuButton<String>(
+                  tooltip: l10n.qiratFilterTooltip,
+                  onSelected: (value) =>
+                      setState(() => _category = value.isEmpty ? null : value),
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: '',
+                      child: Text(l10n.qiratAllCategories),
+                    ),
+                    for (final category in categories)
+                      PopupMenuItem(value: category, child: Text(category)),
+                  ],
+                  child: Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: AppColors.card,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.line),
+                    ),
+                    child: Icon(Icons.tune_rounded, color: AppColors.green),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 11),
-            const _SectionHeading('Qirat announcements'),
-            const SizedBox(height: 6),
-            AsyncView(
-              value: announcements,
-              onRetry: () => ref.invalidate(latestAnnouncementsProvider),
-              builder: (items) => items.isEmpty
-                  ? const Text(
-                      'No announcements yet.',
+            const SizedBox(height: 16),
+            if (isLoading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 32),
+                child: AppLoadingIndicator(),
+              )
+            else if (hasError)
+              AppErrorState(
+                message: (current.error ?? previous.error).toString(),
+                retryLabel: l10n.tryAgain,
+                onRetry: () {
+                  ref.invalidate(currentKitabProvider);
+                  ref.invalidate(previousKitabsProvider);
+                },
+              )
+            else if (filtered.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Text(
+                  l10n.qiratNoResults,
+                  style: TextStyle(
+                    color: AppColors.mutedInk,
+                    fontSize: AppTypography.body,
+                  ),
+                ),
+              )
+            else
+              for (final kitab in filtered)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _KitabRow(kitab: kitab),
+                ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Icon(Icons.campaign_rounded, color: AppColors.green, size: 26),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.qiratAnnouncementsTitle,
+                    style: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: AppTypography.sectionHeading,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => context.go(AppRoutes.notifications),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.green,
+                    padding: EdgeInsets.zero,
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        l10n.qiratViewAll,
+                        style: const TextStyle(
+                          fontSize: AppTypography.supporting,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded, size: 18),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            announcements.when(
+              data: (items) => items.isEmpty
+                  ? Text(
+                      l10n.qiratNoAnnouncements,
                       style: TextStyle(
                         color: AppColors.mutedInk,
                         fontSize: AppTypography.body,
                       ),
                     )
                   : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         for (final announcement in items.take(3))
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 5),
-                            child: Text(
-                              '${announcement.title}: ${announcement.body}',
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.ink,
-                                fontSize: AppTypography.body,
-                                height: 1.4,
-                                fontWeight: FontWeight.w400,
-                              ),
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: _AnnouncementRow(
+                              title: announcement.title,
+                              date: announcement.displayDate,
+                              onTap: () => context.go(AppRoutes.notifications),
                             ),
                           ),
                       ],
                     ),
+              loading: () => const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: AppLoadingIndicator(),
+              ),
+              error: (_, _) => Text(
+                l10n.qiratNoAnnouncements,
+                style: TextStyle(
+                  color: AppColors.mutedInk,
+                  fontSize: AppTypography.body,
+                ),
+              ),
             ),
-            const SizedBox(height: 9),
+            const SizedBox(height: 10),
             _ScheduleButton(onTap: () => context.go(AppRoutes.schedule)),
           ],
         ),
@@ -104,171 +229,195 @@ class QiratScreen extends ConsumerWidget {
   }
 }
 
-class _EmptyCard extends StatelessWidget {
-  const _EmptyCard({required this.message});
+class _KitabRow extends StatelessWidget {
+  const _KitabRow({required this.kitab});
 
-  final String message;
+  final Kitab kitab;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF7F8F9),
-        border: Border.all(color: AppColors.line),
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Text(
-        message,
-        style: const TextStyle(
-          color: AppColors.mutedInk,
-          fontSize: AppTypography.supporting,
+    final l10n = AppLocalizations.of(context);
+    final description = kitab.description?.trim();
+
+    return Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: () => context.go(AppRoutes.readerFor(kitab.id)),
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.line),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: AppColors.greenWash,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  Icons.menu_book_rounded,
+                  color: AppColors.green,
+                  size: 28,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      kitab.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.ink,
+                        fontSize: AppTypography.cardTitle,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      description != null && description.isNotEmpty
+                          ? description
+                          : kitab.category,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.mutedInk,
+                        fontSize: AppTypography.supporting,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (kitab.isCurrent) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.greenWash,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: AppColors.green.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.check_circle_rounded,
+                        color: AppColors.green,
+                        size: 14,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        l10n.qiratPublished,
+                        style: TextStyle(
+                          color: AppColors.green,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(width: 4),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.green,
+                size: 28,
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _CurrentKitabCard extends StatelessWidget {
-  const _CurrentKitabCard({required this.kitab});
+class _AnnouncementRow extends StatelessWidget {
+  const _AnnouncementRow({
+    required this.title,
+    required this.date,
+    required this.onTap,
+  });
 
-  final Kitab kitab;
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    final pdf = kitab.pdf;
-    final audioCount = kitab.audioFiles.length;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(9),
-      decoration: BoxDecoration(
-        color: AppColors.greenWash,
-        border: Border.all(color: const Color(0xFFE2ECE6)),
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.menu_book_outlined, size: 13, color: primary),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  'CURRENT KITAB · $audioCount AUDIO LESSONS'
-                  '${pdf == null ? '' : ' · PDF'}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: primary,
-                    fontSize: AppTypography.metadata,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: 0.1,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            kitab.title,
-            style: const TextStyle(
-              color: AppColors.ink,
-              fontSize: AppTypography.cardTitle,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            kitab.description ?? 'Qirat program material',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.mutedInk,
-              fontSize: AppTypography.supporting,
-              fontWeight: FontWeight.w400,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: _MaterialActionButton(
-                  label: 'Open PDF',
-                  onPressed: () => context.go(AppRoutes.readerFor(kitab.id)),
-                  filled: true,
-                ),
-              ),
-              const SizedBox(width: 5),
-              Expanded(
-                child: _MaterialActionButton(
-                  label: 'Listen to Audio',
-                  onPressed: () => context.go(
-                    AppRoutes.audioFor(kitabId: kitab.id),
-                  ),
-                  filled: false,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PreviousKitabCard extends StatelessWidget {
-  const _PreviousKitabCard({required this.kitab});
-
-  final Kitab kitab;
+  final String title;
+  final String date;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-
     return Material(
-      color: const Color(0xFFF7F8F9),
-      borderRadius: BorderRadius.circular(9),
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
-        onTap: () => context.go(AppRoutes.readerFor(kitab.id)),
-        borderRadius: BorderRadius.circular(9),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             border: Border.all(color: AppColors.line),
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: BorderRadius.circular(16),
           ),
-          child: Column(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Completed',
-                style: TextStyle(
-                  color: primary,
-                  fontSize: AppTypography.metadata,
-                  fontWeight: FontWeight.w500,
+              Container(
+                width: 10,
+                height: 10,
+                margin: const EdgeInsets.only(top: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.green,
+                  shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                kitab.title,
-                style: const TextStyle(
-                  color: AppColors.ink,
-                  fontSize: AppTypography.cardTitle,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'View details →',
-                style: TextStyle(
-                  color: primary,
-                  fontSize: AppTypography.supporting,
-                  fontWeight: FontWeight.w400,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.ink,
+                        fontSize: AppTypography.body,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.event_outlined,
+                          size: 13,
+                          color: AppColors.mutedInk,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          date,
+                          style: TextStyle(
+                            color: AppColors.mutedInk,
+                            fontSize: AppTypography.metadata,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -286,90 +435,50 @@ class _ScheduleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
+    final l10n = AppLocalizations.of(context);
+    const foreground = Color(0xFF0B2015);
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(30),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          height: 58,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           decoration: BoxDecoration(
-            border: Border.all(color: primary, width: 1),
-            borderRadius: BorderRadius.circular(5),
-          ),
-          child: const Text(
-            'View weekly schedule →',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppColors.green,
-              fontSize: AppTypography.button,
-              fontWeight: FontWeight.w600,
+            gradient: const LinearGradient(
+              colors: [Color(0xFFB7EAC9), Color(0xFF8ADFAE)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
+            borderRadius: BorderRadius.circular(30),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-        color: AppColors.ink,
-        fontSize: AppTypography.sectionHeading,
-        fontWeight: FontWeight.w700,
-      ),
-    );
-  }
-}
-
-class _MaterialActionButton extends StatelessWidget {
-  const _MaterialActionButton({
-    required this.label,
-    required this.onPressed,
-    required this.filled,
-  });
-
-  final String label;
-  final VoidCallback onPressed;
-  final bool filled;
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-
-    return Material(
-      color: filled ? primary : Colors.white,
-      borderRadius: BorderRadius.circular(5),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(5),
-        child: Container(
-          height: 30,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            border: filled ? null : Border.all(color: primary),
-            borderRadius: BorderRadius.circular(5),
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: filled ? Colors.white : primary,
-              fontSize: AppTypography.button,
-              fontWeight: FontWeight.w600,
-            ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.calendar_month_rounded,
+                color: foreground,
+                size: 24,
+              ),
+              const SizedBox(width: 14),
+              Container(
+                width: 1,
+                height: 26,
+                color: foreground.withValues(alpha: 0.35),
+              ),
+              const SizedBox(width: 14),
+              Text(
+                l10n.qiratViewWeeklySchedule,
+                style: const TextStyle(
+                  color: foreground,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
         ),
       ),

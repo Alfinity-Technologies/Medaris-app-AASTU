@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 
 class QiratAudioTrackRow extends StatelessWidget {
   const QiratAudioTrackRow({
@@ -18,11 +20,12 @@ class QiratAudioTrackRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       margin: const EdgeInsets.only(bottom: 18),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
       decoration: BoxDecoration(
-        color: const Color(0xFFEAEDEB),
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
@@ -33,8 +36,8 @@ class QiratAudioTrackRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: Color(0xFF1B1F1B),
+                  style: TextStyle(
+                    color: AppColors.ink,
                     fontSize: AppTypography.lessonTitle,
                     fontWeight: FontWeight.w600,
                   ),
@@ -42,8 +45,8 @@ class QiratAudioTrackRow extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   details,
-                  style: const TextStyle(
-                    color: Color(0xFF1B1F1B),
+                  style: TextStyle(
+                    color: AppColors.ink,
                     fontSize: AppTypography.supporting,
                     fontWeight: FontWeight.w400,
                   ),
@@ -56,11 +59,11 @@ class QiratAudioTrackRow extends StatelessWidget {
               TextButton(
                 onPressed: onPlay,
                 style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFF1E5B4C),
+                  foregroundColor: AppColors.green,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
-                child: const Text(
-                  'Play',
+                child: Text(
+                  l10n.qiratPlay,
                   style: TextStyle(
                     fontSize: AppTypography.button,
                     fontWeight: FontWeight.w600,
@@ -71,11 +74,11 @@ class QiratAudioTrackRow extends StatelessWidget {
               TextButton(
                 onPressed: onDownload,
                 style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFF1E5B4C),
+                  foregroundColor: AppColors.green,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
-                child: const Text(
-                  'Download',
+                child: Text(
+                  l10n.qiratDownload,
                   style: TextStyle(
                     fontSize: AppTypography.button,
                     fontWeight: FontWeight.w600,
@@ -109,13 +112,13 @@ class QiratPrimaryButton extends StatelessWidget {
         height: 52,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: const Color(0xFF1E5B4C),
+          color: AppColors.green,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Text(
           label,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: AppColors.canvas,
             fontSize: AppTypography.button,
             fontWeight: FontWeight.w600,
           ),
@@ -146,12 +149,12 @@ class QiratSecondaryButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF1E5B4C), width: 2),
+          border: Border.all(color: AppColors.green, width: 2),
         ),
         child: Text(
           label,
-          style: const TextStyle(
-            color: Color(0xFF1E5B4C),
+          style: TextStyle(
+            color: AppColors.green,
             fontSize: AppTypography.button,
             fontWeight: FontWeight.w600,
           ),

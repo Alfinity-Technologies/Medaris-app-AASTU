@@ -14,3 +14,6 @@ logs/
 .DS_Store
 Thumbs.db
 .neon
+
+# Locally stored uploads (used when R2 is not configured)
+storage/

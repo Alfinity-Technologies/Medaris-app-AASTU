@@ -4,11 +4,15 @@ import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/utils/link_launcher.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../kitabs/application/kitab_providers.dart';
 import '../../kitabs/domain/kitab.dart';
+
+const _noAudioTrackError = '__no_audio_track__';
 
 class AudioPlayerScreen extends ConsumerStatefulWidget {
   const AudioPlayerScreen({super.key, this.kitabId, this.fileId});
@@ -55,7 +59,7 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
 
       final fileId = widget.fileId ?? file?.id;
       if (fileId == null) {
-        throw 'No audio track is available for this kitab.';
+        throw _noAudioTrackError;
       }
 
       final url = await ref.read(materialFileUrlProvider(fileId).future);
@@ -91,14 +95,16 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
       await openExternalUrl(url);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Download failed: $error')));
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.audioDownloadFailed('$error'))),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final primary = Theme.of(context).colorScheme.primary;
 
     return SafeArea(
@@ -112,15 +118,11 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
-                    Icons.chevron_left,
-                    size: 24,
-                    color: Color(0xFF1E5B4C),
-                  ),
-                  const Text(
-                    'Kitab Details',
+                  Icon(Icons.chevron_left, size: 24, color: AppColors.green),
+                  Text(
+                    l10n.audioKitabDetails,
                     style: TextStyle(
-                      color: Color(0xFF1E5B4C),
+                      color: AppColors.green,
                       fontSize: AppTypography.supporting,
                       fontWeight: FontWeight.w500,
                     ),
@@ -130,17 +132,17 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              'Audio Player',
+              l10n.audioPlayerTitle,
               style:
                   Theme.of(context).textTheme.displayLarge?.copyWith(
                     fontSize: AppTypography.mainTitle,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF1E5B4C),
+                    color: AppColors.green,
                   ) ??
-                  const TextStyle(
+                  TextStyle(
                     fontSize: AppTypography.mainTitle,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF1E5B4C),
+                    color: AppColors.green,
                   ),
             ),
             const SizedBox(height: 18),
@@ -148,7 +150,7 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 40),
               decoration: BoxDecoration(
-                color: const Color(0xFFEAEDEB),
+                color: AppColors.card,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Column(
@@ -156,18 +158,18 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
                   Icon(
                     Icons.headset_outlined,
                     size: 48,
-                    color: const Color(0xFF8C928F),
+                    color: AppColors.mutedInk,
                   ),
                   const SizedBox(height: 18),
                   Text(
                     _loading
-                        ? 'Loading audio…'
+                        ? l10n.audioLoading
                         : _error != null
-                        ? 'Audio unavailable'
-                        : 'Streaming from the Medaris server',
+                        ? l10n.audioUnavailable
+                        : l10n.audioStreaming,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFF1B1F1B),
+                    style: TextStyle(
+                      color: AppColors.ink,
                       fontSize: AppTypography.supporting,
                       fontWeight: FontWeight.w500,
                     ),
@@ -179,18 +181,26 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
             if (_loading)
               const Center(child: CircularProgressIndicator())
             else if (_error != null)
-              _ErrorPanel(message: _error!, primary: primary)
+              _ErrorPanel(
+                message: _error == _noAudioTrackError
+                    ? l10n.audioNoTrack
+                    : _error!,
+                primary: primary,
+              )
             else
               _PlayerControls(
                 player: _player,
                 primary: primary,
-                title: _file?.fileName ?? 'Audio lesson',
+                title: _file?.fileName ?? l10n.audioLesson,
                 subtitle: _kitabTitle == null
-                    ? 'Qirat Program'
-                    : '$_kitabTitle • Qirat Program',
+                    ? l10n.audioProgram
+                    : l10n.audioProgramWithKitab(_kitabTitle!),
                 onDownload: _openDownload,
-                downloadLabel:
-                    'Download Audio${_file == null ? '' : ' • ${formatFileSize(_file!.fileSizeBytes)}'}',
+                downloadLabel: _file == null
+                    ? l10n.audioDownloadAudio
+                    : l10n.audioDownloadAudioWithSize(
+                        formatFileSize(_file!.fileSizeBytes),
+                      ),
               ),
           ],
         ),
@@ -211,14 +221,14 @@ class _ErrorPanel extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF5F5),
-        border: Border.all(color: const Color(0xFFF2A7A7)),
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.error),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Text(
         message,
-        style: const TextStyle(
-          color: Color(0xFFD72E45),
+        style: TextStyle(
+          color: AppColors.error,
           fontSize: AppTypography.body,
           height: 1.4,
         ),
@@ -246,6 +256,7 @@ class _PlayerControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -255,19 +266,19 @@ class _PlayerControls extends StatelessWidget {
               Theme.of(context).textTheme.displayLarge?.copyWith(
                 fontSize: AppTypography.lessonTitle,
                 fontWeight: FontWeight.w600,
-                color: const Color(0xFF1B1F1B),
+                color: AppColors.ink,
               ) ??
-              const TextStyle(
+              TextStyle(
                 fontSize: AppTypography.lessonTitle,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF1B1F1B),
+                color: AppColors.ink,
               ),
         ),
         const SizedBox(height: 14),
         Text(
           subtitle,
-          style: const TextStyle(
-            color: Color(0xFF1B1F1B),
+          style: TextStyle(
+            color: AppColors.ink,
             fontSize: AppTypography.supporting,
             fontWeight: FontWeight.w500,
           ),
@@ -281,12 +292,12 @@ class _PlayerControls extends StatelessWidget {
             final processing = state?.processingState;
             return Text(
               processing == ProcessingState.completed
-                  ? '• Finished'
+                  ? l10n.audioFinished
                   : playing
-                  ? '• Now playing'
-                  : '• Paused',
-              style: const TextStyle(
-                color: Color(0xFF1B1F1B),
+                  ? l10n.audioNowPlaying
+                  : l10n.audioPaused,
+              style: TextStyle(
+                color: AppColors.ink,
                 fontSize: AppTypography.supporting,
                 fontWeight: FontWeight.w500,
               ),
@@ -311,7 +322,7 @@ class _PlayerControls extends StatelessWidget {
                     SliderTheme(
                       data: SliderTheme.of(context).copyWith(
                         activeTrackColor: primary,
-                        inactiveTrackColor: const Color(0xFFD8D9D8),
+                        inactiveTrackColor: AppColors.line,
                         thumbColor: primary,
                         overlayColor: primary.withValues(alpha: 0.12),
                         thumbShape: const RoundSliderThumbShape(
@@ -334,18 +345,18 @@ class _PlayerControls extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          '${formatClockDuration(position)} elapsed',
-                          style: const TextStyle(
+                          l10n.audioElapsed(formatClockDuration(position)),
+                          style: TextStyle(
                             fontSize: AppTypography.metadata,
-                            color: Color(0xFF1B1F1B),
+                            color: AppColors.ink,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
                         Text(
-                          '${formatClockDuration(duration)} total',
-                          style: const TextStyle(
+                          l10n.audioTotal(formatClockDuration(duration)),
+                          style: TextStyle(
                             fontSize: AppTypography.metadata,
-                            color: Color(0xFF1B1F1B),
+                            color: AppColors.ink,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -362,7 +373,7 @@ class _PlayerControls extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             _MiniControl(
-              label: 'Back 30 sec',
+              label: l10n.audioBack30,
               icon: Icons.replay_30_rounded,
               onTap: () {
                 final target = player.position - const Duration(seconds: 30);
@@ -386,8 +397,8 @@ class _PlayerControls extends StatelessWidget {
                     ),
                     child: Text(
                       playing ? 'Pause' : 'Play',
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: AppColors.canvas,
                         fontSize: AppTypography.button,
                         fontWeight: FontWeight.w600,
                       ),
@@ -397,7 +408,7 @@ class _PlayerControls extends StatelessWidget {
               },
             ),
             _MiniControl(
-              label: 'Forward 30 sec',
+              label: l10n.audioForward30,
               icon: Icons.forward_30_rounded,
               onTap: () {
                 final target = player.position + const Duration(seconds: 30);
@@ -423,8 +434,8 @@ class _PlayerControls extends StatelessWidget {
             ),
             child: Text(
               downloadLabel,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: AppColors.canvas,
                 fontSize: AppTypography.button,
                 fontWeight: FontWeight.w600,
               ),
@@ -455,13 +466,13 @@ class _MiniControl extends StatelessWidget {
         width: 120,
         child: Column(
           children: [
-            Icon(icon, size: 28, color: const Color(0xFF1E5B4C)),
+            Icon(icon, size: 28, color: AppColors.green),
             const SizedBox(height: 8),
             Text(
               label,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFF1E5B4C),
+              style: TextStyle(
+                color: AppColors.green,
                 fontSize: AppTypography.metadata,
                 fontWeight: FontWeight.w500,
               ),
