@@ -60,7 +60,9 @@ using the repository root instead of the `api` directory. In the API service's
 
 Save the settings and redeploy. These are already specified in the root
 `render.yaml`; alternatively, commit and push that file, then sync/deploy the
-Blueprint so Render applies the configuration.
+Blueprint so Render applies the configuration. `npm ci` runs `postinstall`
+(`prisma generate`), so the Prisma client is generated even if `npm ci` is run
+without `DATABASE_URL` set.
 
 ## Start the API
 

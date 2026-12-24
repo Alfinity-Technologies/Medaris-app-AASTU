@@ -32,6 +32,10 @@ jobs:
         run: npm ci
         working-directory: api
 
+      - name: Generate Prisma client
+        run: npm run db:generate
+        working-directory: api
+
       - name: Check JavaScript syntax
         run: |
           node --check src/app.js
