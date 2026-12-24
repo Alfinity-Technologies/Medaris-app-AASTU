@@ -1,4 +1,10 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'https://medaris-app-aastu.onrender.com').replace(/\/$/, '')
+const DEPLOYED_API_URL = 'https://medaris-app-aastu.onrender.com'
+const configuredApiUrl = (import.meta.env.VITE_API_BASE_URL || '')
+  .trim()
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '')
+const isLocalApiUrl = /^(https?:\/\/)?(localhost|127\.0\.0\.1|10\.0\.2\.2)(:|\/|$)/i.test(configuredApiUrl)
+const API_BASE_URL = configuredApiUrl && !isLocalApiUrl ? configuredApiUrl : DEPLOYED_API_URL
 const SESSION_KEY = 'medaris-admin-session'
 
 export function getAdminSession() {

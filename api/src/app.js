@@ -38,6 +38,7 @@ const apiHealthResponse = (req, res) => {
   });
 };
 
+app.get('/', apiHealthResponse);
 app.get('/health', apiHealthResponse);
 app.get('/api/health', apiHealthResponse);
 

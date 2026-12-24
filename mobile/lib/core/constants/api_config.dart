@@ -10,7 +10,12 @@ abstract final class ApiConfig {
   /// When not provided, use the deployed API. Supply API_BASE_URL for local
   /// development or a different deployment.
   static String get baseUrl {
-    if (_override.isNotEmpty) return _override;
+    if (_override.isNotEmpty &&
+        !_override.contains('localhost') &&
+        !_override.contains('127.0.0.1') &&
+        !_override.contains('10.0.2.2')) {
+      return _override.replaceFirst(RegExp(r'/api/?$'), '');
+    }
     return _deployedApiUrl;
   }
 }

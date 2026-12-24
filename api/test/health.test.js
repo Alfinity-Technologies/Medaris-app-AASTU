@@ -30,6 +30,16 @@ test('GET /health reports that the API process is running', async () => {
   });
 });
 
+test('GET / reports that the API process is running', async () => {
+  const response = await fetch(`${baseUrl}/`);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    success: true,
+    message: 'Medaris API is running!',
+  });
+});
+
 test('GET /api/health remains available for existing deployment checks', async () => {
   const response = await fetch(`${baseUrl}/api/health`);
 
