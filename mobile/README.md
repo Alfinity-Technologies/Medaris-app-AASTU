@@ -27,8 +27,8 @@ English and Amharic translations live in `lib/l10n/arb`. Flutter generates the t
 ## API configuration
 
 The Dio client reads `API_BASE_URL` at build time. When it is not provided the app
-falls back to the local API: `http://10.0.2.2:5000` on the Android emulator and
-`http://localhost:5000` elsewhere. Point it at a real host with:
+falls back to the deployed Medaris API. For local development, point it at a
+local host with:
 
 ```powershell
 flutter run --dart-define=API_BASE_URL=https://your-api-host

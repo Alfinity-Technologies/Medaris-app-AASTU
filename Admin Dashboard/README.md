@@ -2,7 +2,8 @@
 
 The React dashboard uses the API for administrator login, announcements, kitabs and
 material files, and events. In development, Vite proxies `/api` requests to
-`http://127.0.0.1:5000`. Set `VITE_API_BASE_URL` to override that API base URL.
+`https://medaris-app-aastu.onrender.com`. Set `VITE_API_BASE_URL` to override
+that API base URL for local development or another deployment.
 
 ## Run locally
 

@@ -43,8 +43,9 @@ connect the repository and deploy the Blueprint.
    environment. These Cloudflare R2 settings are optional for other API
    features. `R2_SIGNED_URL_TTL_SECONDS` defaults to 900.
 7. After deployment, verify the API at
-   `https://<api-service-host>/api/health`. For a Flutter web or mobile release,
-   provide the deployed API URL at build time with
+   `https://<api-service-host>/health`; verify database connectivity separately
+   at `https://<api-service-host>/health/db`. For a Flutter web or mobile
+   release, provide the deployed API URL at build time with
    `--dart-define=API_BASE_URL=https://<api-service-host>`.
 
 ### Fix Render `package.json` ENOENT
@@ -78,7 +79,8 @@ npm run dev
 ```
 
 The API listens on `http://localhost:5000`. Verify it at
-`http://localhost:5000/api/health`.
+`http://localhost:5000/health`; database connectivity can be checked at
+`http://localhost:5000/health/db`.
 
 ## Start the Admin Dashboard
 

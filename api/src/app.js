@@ -31,11 +31,31 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: '2mb' }));
 
-app.get('/api/health', (req, res) => {
+const apiHealthResponse = (req, res) => {
   res.status(200).json({
     success: true,
     message: 'Medaris API is running!',
   });
+};
+
+app.get('/health', apiHealthResponse);
+app.get('/api/health', apiHealthResponse);
+
+app.get('/health/db', async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return res.json({ success: true, data: { connected: true } });
+  } catch (error) {
+    console.error('Database connectivity check failed.', {
+      name: error.name,
+      code: error.code,
+    });
+    return res.status(503).json({
+      success: false,
+      data: { connected: false },
+      message: 'Database is unavailable.',
+    });
+  }
 });
 
 app.get('/api/health/storage', async (req, res) => {

@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'https://medaris-app-aastu.onrender.com').replace(/\/$/, '')
 const SESSION_KEY = 'medaris-admin-session'
 
 export function getAdminSession() {
