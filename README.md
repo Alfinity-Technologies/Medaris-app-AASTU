@@ -30,10 +30,12 @@ connect the repository and deploy the Blueprint.
 3. The API uses a small paid Render web-service plan because Render requires a
    paid plan for its pre-deploy migration command. The Admin Dashboard is a
    static site.
-4. Enter `INITIAL_ADMIN_NAME`, `INITIAL_ADMIN_EMAIL`, and
-   `INITIAL_ADMIN_PASSWORD` in the Blueprint prompts. The password must be at
-   least 12 characters. Render generates `JWT_ACCESS_SECRET`. Do not put
-   secret values in Git.
+4. In the API service's **Environment** settings, add
+   `INITIAL_ADMIN_NAME`, `INITIAL_ADMIN_EMAIL`, and `INITIAL_ADMIN_PASSWORD`.
+   The password must be at least 12 characters. Also add a generated
+   `JWT_ACCESS_SECRET`. Do not put secret values in Git. The deploy command
+   runs the idempotent seed and creates the administrator when one does not
+   already exist.
 5. On each API deploy, Render runs `npm run db:deploy` before starting the
    server. After its first successful deploy, it runs `npm run db:seed` to
    create the initial administrator. The dashboard's `VITE_API_BASE_URL` is

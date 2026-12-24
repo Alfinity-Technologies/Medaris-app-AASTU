@@ -6,7 +6,7 @@ services:
     plan: 0.5c-512mb
     rootDir: api
     buildCommand: npm ci && npm run db:generate
-    preDeployCommand: npm run db:deploy
+    preDeployCommand: npm run db:deploy && npm run db:seed
     startCommand: npm start
     healthCheckPath: /health
     initialDeployHook: npm run db:seed
