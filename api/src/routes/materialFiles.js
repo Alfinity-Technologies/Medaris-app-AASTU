@@ -109,7 +109,9 @@ router.get('/:id/url', async (req, res, next) => {
       return res.json({
         success: true,
         data: {
-          url: `${base}/api/materials/${file.id}/download?view=true`,
+          // Keep the fallback URL aligned with the mounted router. This path is
+          // used when R2 is not configured (for example in local development).
+          url: `${base}/api/material-files/${file.id}/download?view=true`,
           expiresIn: null,
         },
       });

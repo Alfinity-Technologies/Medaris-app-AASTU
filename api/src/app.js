@@ -19,6 +19,10 @@ const r2 = require('./services/r2Storage');
 
 const app = express();
 
+// Render terminates TLS at its proxy. Trust the proxy so fallback download
+// URLs use https instead of an unreachable http URL on Android.
+app.set('trust proxy', 1);
+
 app.use((req, res, next) => {
   res.header('Access-Control-Allow-Origin', '*');
   res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
