@@ -40,11 +40,15 @@ async function provisionInitialAdministrator() {
   console.log('Initial administrator provisioned safely.');
 }
 
-provisionInitialAdministrator()
-  .catch((error) => {
-    console.error('Initial administrator provisioning failed:', error.message);
-    process.exitCode = 1;
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+module.exports = provisionInitialAdministrator;
+
+if (require.main === module) {
+  provisionInitialAdministrator()
+    .catch((error) => {
+      console.error('Initial administrator provisioning failed:', error.message);
+      process.exitCode = 1;
+    })
+    .finally(async () => {
+      await prisma.$disconnect();
+    });
+}
